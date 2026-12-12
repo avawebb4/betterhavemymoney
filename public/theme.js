@@ -73,6 +73,10 @@
     },
     // The handler returns false if the page isn't ready yet; call Theme.checkBack() once it is.
     onBackFromVenmo(handler) { backHandler = handler; checkBack(); },
+    // Opens the Venmo app (on phones) to pay someone, with the amount and note filled in.
+    // The Venmo app lets people pay with their balance, bank or any linked card.
+    // If the app doesn't open (not installed, or on a computer), it uses the Venmo website.
+    openVenmo,
     checkBack: () => checkBack(),
   };
   window.Theme = Theme;
@@ -393,6 +397,26 @@
       document.body.appendChild(wrap);
       wrap.querySelector("[data-a=yes]").focus();
     });
+  }
+
+  function openVenmo(event, username, cents, note) {
+    const amount = (cents / 100).toFixed(2);
+    const memo = note || "Better Have My Money";
+    const web = "https://venmo.com/" + encodeURIComponent(username) + "?" +
+      new URLSearchParams({ txn: "pay", amount, note: memo }).toString();
+    const phone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); // iPads that say they're Macs
+    if (!phone) return; // let the normal link open the website
+    if (event) event.preventDefault();
+    const app = "venmo://paycharge?" + new URLSearchParams({ txn: "pay", recipients: username, amount, note: memo }).toString();
+    let left = false;
+    const onHide = () => { if (document.visibilityState === "hidden") left = true; };
+    document.addEventListener("visibilitychange", onHide);
+    window.location.href = app;
+    setTimeout(() => {
+      document.removeEventListener("visibilitychange", onHide);
+      if (!left && document.visibilityState === "visible") window.location.href = web; // app didn't open
+    }, 1600);
   }
 
   let backHandler = null;

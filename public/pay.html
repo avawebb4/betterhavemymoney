@@ -122,7 +122,10 @@
         <p class="center"><a class="link small" href="/">Open the full app</a></p>`;
 
       const v = document.getElementById("venmo");
-      if (v) v.addEventListener("click", () => Theme.wentToVenmo({ code }));
+      if (v) v.addEventListener("click", (e) => {
+        Theme.wentToVenmo({ code });
+        Theme.openVenmo(e, them.venmo, sum(open), notes);
+      });
       const paid = document.getElementById("paid");
       if (paid) paid.onclick = () => markPaid();
     }

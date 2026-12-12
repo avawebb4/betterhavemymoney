@@ -370,7 +370,7 @@
           let pay = "";
           if (unpaid.length) {
             pay = p.venmo
-              ? `<a class="button venmo small" href="${esc(venmoLink(p.venmo, sum(unpaid), notes))}" target="_blank" rel="noopener" onclick="Theme.wentToVenmo({ creditorId: ${p.id} })">Pay ${money(sum(unpaid))} on Venmo</a>`
+              ? `<a class="button venmo small" href="${esc(venmoLink(p.venmo, sum(unpaid), notes))}" target="_blank" rel="noopener" onclick="payOnVenmo(event, ${p.id})">Pay ${money(sum(unpaid))} on Venmo</a>`
               : `<span class="muted">${esc(p.name)} hasn't added their Venmo yet.</span>`;
             if (unpaid.length > 1) pay += `<button class="small secondary" onclick="claimAll(${p.id})">I paid all of it</button>`;
           }
@@ -424,6 +424,14 @@
         toast("Marked as paid. They'll confirm it.");
       } catch (e) { toast(e.message); }
       await refresh();
+    }
+
+    function payOnVenmo(event, creditorId) {
+      const p = person(creditorId);
+      const unpaid = state.charges.filter((c) => c.debtorId === state.meId && c.creditorId === creditorId && c.status === "open");
+      const notes = unpaid.map((c) => c.note).filter(Boolean).join(", ");
+      Theme.wentToVenmo({ creditorId });
+      Theme.openVenmo(event, p.venmo, sum(unpaid), notes);
     }
 
     // Back from Venmo? Ask if they sent it.
