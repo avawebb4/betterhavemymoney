@@ -58,7 +58,9 @@
     const person = (id) => state.people.find((p) => p.id === id);
     const nameOf = (id) => (person(id) ? person(id).name : "Someone who left");
     const avatarColors = ["#7aa874", "#d97757", "#6fb3e0", "#c9a227", "#a98bc9", "#5c9e93", "#e48aa0"];
-    const avatar = (p) => `<span class="avatar" style="background:${avatarColors[(p.id || 0) % avatarColors.length]}">${esc((p.name || "?").trim().charAt(0).toUpperCase())}</span>`;
+    const avatar = (p) => p.avatar
+      ? `<span class="avatar animal">${esc(p.avatar)}</span>`
+      : `<span class="avatar" style="background:${avatarColors[(p.id || 0) % avatarColors.length]}">${esc((p.name || "?").trim().charAt(0).toUpperCase())}</span>`;
     const SEASON_INFO = {
       winter: ["❄️", "Winter", "Snow + animals"],
       spring: ["🌸", "Spring", "Falling blossoms"],

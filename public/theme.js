@@ -1,7 +1,10 @@
 // Seasonal look for Better Have My Money: colors, emoji, the moving background
-// (snow, blossoms, dandelion seeds, leaves) and the winter animals in the footer.
+// (snow, blossoms, dandelion seeds, leaves), animals in the footer, holiday
+// surprises, the "paid!" celebration and the "Did you pay?" pop-up.
 // The season follows the calendar unless the owner picks one on the owner page.
-// Add ?season=spring (or summer, fall, winter) to any link to preview a season.
+// Previews: add ?season=spring (or summer, fall, winter) to any link, or
+// ?holiday=halloween (newyear, valentines, stpatricks, earthday, july4,
+// halloween, thanksgiving, christmas).
 
 (function () {
   const EMOJI = {
@@ -17,6 +20,32 @@
   const preview = NAMES.includes(previewParam) ? previewParam : null;
   const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // ---------- holidays ----------
+  const HOLIDAYS = {
+    newyear:      { hello: "Happy New Year!", emoji: ["🎉", "✨", "🥳"] },
+    valentines:   { hello: "Happy Valentine's Day!", emoji: ["💕", "💗", "💌"] },
+    stpatricks:   { hello: "Happy St. Patrick's Day!", emoji: ["🍀", "☘️"] },
+    earthday:     { hello: "Happy Earth Day!", emoji: ["🌍", "🌱", "💚"] },
+    july4:        { hello: "Happy 4th of July!", emoji: ["⭐", "🎆", "✨"] },
+    halloween:    { hello: "Happy Halloween!", emoji: ["🎃", "👻", "🦇"] },
+    thanksgiving: { hello: "Happy Thanksgiving!", emoji: ["🦃", "🥧", "🍁"] },
+    christmas:    { hello: "Merry Christmas!", emoji: ["🎁", "🎄", "⭐"] },
+  };
+  function holidayOn(d = new Date()) {
+    const m = d.getMonth() + 1, day = d.getDate();
+    if ((m === 12 && day === 31) || (m === 1 && day === 1)) return "newyear";
+    if (m === 2 && day === 14) return "valentines";
+    if (m === 3 && day === 17) return "stpatricks";
+    if (m === 4 && day === 22) return "earthday";
+    if (m === 7 && day === 4) return "july4";
+    if (m === 10 && day === 31) return "halloween";
+    if (m === 11 && d.getDay() === 4 && day >= 22 && day <= 28) return "thanksgiving"; // 4th Thursday
+    if (m === 12 && (day === 24 || day === 25)) return "christmas";
+    return null;
+  }
+  const holidayParam = new URLSearchParams(location.search).get("holiday");
+  const holidayKey = HOLIDAYS[holidayParam] ? holidayParam : holidayOn();
+
   const Theme = {
     season: null,
     choice: "auto", // what the owner picked: auto, winter, spring, summer, fall
@@ -30,6 +59,21 @@
     },
     // Shows a season right away (used for previews on the owner page).
     show(season) { apply(season); },
+    holiday: holidayKey ? { key: holidayKey, ...HOLIDAYS[holidayKey] } : null,
+    // A burst of snowflakes / petals / seeds / leaves, by default where you last tapped.
+    celebrate(x, y) {
+      const tap = Theme.lastTap || { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+      sky.burst(x ?? tap.x, y ?? tap.y);
+    },
+    lastTap: null,
+    modal,
+    // Remembers that someone just went to Venmo, so we can ask "Did you pay?" when they come back.
+    wentToVenmo(info) {
+      try { sessionStorage.setItem("bhmm_venmo", JSON.stringify({ ...info, at: Date.now() })); } catch {}
+    },
+    // The handler returns false if the page isn't ready yet; call Theme.checkBack() once it is.
+    onBackFromVenmo(handler) { backHandler = handler; checkBack(); },
+    checkBack: () => checkBack(),
   };
   window.Theme = Theme;
 
@@ -52,7 +96,13 @@
     const canvas = document.createElement("canvas");
     canvas.id = "sky";
     canvas.setAttribute("aria-hidden", "true");
-    const ctx = canvas.getContext("2d");
+    // Celebrations draw on a second layer above the cards, so they're never hidden.
+    const topCanvas = document.createElement("canvas");
+    topCanvas.id = "confetti";
+    topCanvas.setAttribute("aria-hidden", "true");
+    const backCtx = canvas.getContext("2d");
+    const topCtx = topCanvas.getContext("2d");
+    let ctx = backCtx;
     let w = 0, h = 0, dpr = 1, items = [], last = 0, running = false;
     let sizedWidth = 0;
 
@@ -176,14 +226,18 @@
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       w = window.innerWidth;
       h = Math.max(window.innerHeight, document.documentElement.clientHeight, window.screen ? window.screen.height : 0);
-      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-      canvas.style.width = w + "px"; canvas.style.height = h + "px";
+      for (const c of [canvas, topCanvas]) {
+        c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+        c.style.width = w + "px"; c.style.height = h + "px";
+      }
       sizedWidth = w;
     }
 
     function spawn(p, anywhere) {
       const kind = KINDS[Theme.season];
       kind.make(p);
+      p.emoji = Theme.holiday && Math.random() < 0.4 ? pick(Theme.holiday.emoji) : null;
+      if (p.emoji) { p.size = rand(13, 21); p.alpha = rand(0.75, 0.95); }
       p.phase = rand(0, Math.PI * 2);
       p.angle = rand(0, Math.PI * 2);
       if (kind.sideways) {
@@ -200,9 +254,11 @@
     function reset() {
       if (!Theme.season) return;
       if (!canvas.isConnected) document.body.prepend(canvas);
+      if (!topCanvas.isConnected) document.body.appendChild(topCanvas);
       resize();
       const kind = KINDS[Theme.season];
-      const count = Math.min(kind.max, Math.round((w * h) / kind.density));
+      let count = Math.min(kind.max, Math.round((w * h) / kind.density));
+      if (Theme.holiday && count < 18) count = 18; // summer has few seeds; holidays need a few more
       items = Array.from({ length: reduceMotion ? Math.ceil(count / 3) : count }, () => spawn({}, true));
       if (reduceMotion) { frame(0); return; }
       if (!running) { running = true; last = performance.now(); requestAnimationFrame(loop); }
@@ -210,6 +266,7 @@
 
     function frame(t) {
       const kind = KINDS[Theme.season];
+      ctx = backCtx;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       for (const p of items) {
@@ -218,9 +275,57 @@
         if (kind.sideways) ctx.translate(p.x, p.y + sway);
         else ctx.translate(p.x + sway, p.y);
         ctx.rotate(p.angle);
-        kind.draw(p, t);
+        drawOne(kind, p, t);
+      }
+      // celebration bursts, on the top layer
+      ctx.globalAlpha = 1;
+      ctx = topCtx;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, topCanvas.width, topCanvas.height);
+      for (const p of bursts) {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.angle);
+        const fade = Math.min(1, p.life / 0.5);
+        const keep = p.alpha;
+        p.alpha = keep * fade;
+        drawOne(KINDS[Theme.season], p, t);
+        p.alpha = keep;
       }
       ctx.globalAlpha = 1;
+      ctx = backCtx;
+    }
+
+    function drawOne(kind, p, t) {
+      if (p.emoji) {
+        ctx.globalAlpha = p.alpha;
+        ctx.font = `${p.size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(p.emoji, 0, 0);
+      } else {
+        kind.draw(p, t);
+      }
+    }
+
+    let bursts = [];
+    function burst(x, y) {
+      if (reduceMotion || !Theme.season) return;
+      for (let i = 0; i < 40; i++) {
+        const p = {};
+        KINDS[Theme.season].make(p);
+        if (Theme.season === "winter") p.star = true;
+        p.phase = rand(0, Math.PI * 2);
+        p.angle = rand(0, Math.PI * 2);
+        const r = Math.random();
+        p.emoji = Theme.holiday && r < 0.45 ? pick(Theme.holiday.emoji) : r > 0.8 ? "✨" : null;
+        p.size = p.emoji ? rand(14, 22) : Math.max(p.size, 7) * 1.6;
+        p.alpha = 0.95;
+        const a = rand(0, Math.PI * 2), speed = rand(140, 340);
+        p.x = x; p.y = y; p.bx = Math.cos(a) * speed; p.by = Math.sin(a) * speed - 160;
+        p.spin = rand(-6, 6); p.life = rand(1.1, 1.7);
+        bursts.push(p);
+      }
+      if (!running) { running = true; last = performance.now(); requestAnimationFrame(loop); }
     }
 
     function loop(now) {
@@ -238,6 +343,13 @@
         }
         p.angle += p.spin * dt;
       }
+      for (const p of bursts) {
+        p.x += p.bx * dt; p.y += p.by * dt;
+        p.by += 520 * dt; p.bx *= 0.985;
+        p.angle += p.spin * dt;
+        p.life -= dt;
+      }
+      bursts = bursts.filter((p) => p.life > 0);
       frame(t);
       requestAnimationFrame(loop);
     }
@@ -249,23 +361,71 @@
         if (Theme.season && Math.abs(window.innerWidth - sizedWidth) > 1) reset();
       }, 200);
     });
-    return { reset };
+    return { reset, burst };
   })();
 
+  // ---------- pop-up ("Did you pay?") ----------
+  function modal({ emoji = "", title, text = "", yes = "Yes", no = "Not yet" }) {
+    return new Promise((resolve) => {
+      const wrap = document.createElement("div");
+      wrap.className = "modal-wrap";
+      wrap.innerHTML = `
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+          ${emoji ? `<div class="modal-emoji">${emoji}</div>` : ""}
+          <h2 id="modal-title"></h2>
+          <p class="muted"></p>
+          <div class="modal-buttons">
+            <button class="secondary" data-a="no"></button>
+            <button data-a="yes"></button>
+          </div>
+        </div>`;
+      wrap.querySelector("h2").textContent = title;
+      wrap.querySelector("p").textContent = text;
+      wrap.querySelector("[data-a=yes]").textContent = yes;
+      wrap.querySelector("[data-a=no]").textContent = no;
+      const done = (answer, e) => {
+        if (e) Theme.lastTap = { x: e.clientX, y: e.clientY };
+        wrap.remove(); resolve(answer);
+      };
+      wrap.querySelector("[data-a=yes]").onclick = (e) => done(true, e);
+      wrap.querySelector("[data-a=no]").onclick = (e) => done(false, e);
+      wrap.addEventListener("click", (e) => { if (e.target === wrap) done(false); });
+      document.body.appendChild(wrap);
+      wrap.querySelector("[data-a=yes]").focus();
+    });
+  }
+
+  let backHandler = null;
+  function checkBack() {
+    if (!backHandler || document.visibilityState !== "visible") return;
+    let info = null;
+    try { info = JSON.parse(sessionStorage.getItem("bhmm_venmo") || "null"); } catch {}
+    if (!info) return;
+    // Only ask if they left at least a couple of seconds ago, and not more than an hour ago.
+    const age = Date.now() - info.at;
+    if (age < 1500 || age > 3600000) return;
+    if (backHandler(info) === false) return; // not ready yet; try again later
+    try { sessionStorage.removeItem("bhmm_venmo"); } catch {}
+  }
+  document.addEventListener("visibilitychange", checkBack);
+  window.addEventListener("pageshow", () => setTimeout(checkBack, 300));
+  window.addEventListener("focus", () => setTimeout(checkBack, 300));
+  document.addEventListener("pointerdown", (e) => { Theme.lastTap = { x: e.clientX, y: e.clientY }; }, true);
+
   // ---------- footer: hills, flowers and winter animals ----------
-  const BUNNY = `
+  const BUNNY = (fur = "#fff", line = "#c9d7df", inner = "#f6c6d0") => `
     <svg class="critter bunny" viewBox="0 0 60 50" aria-hidden="true">
       <g class="hop">
-        <ellipse cx="14.5" cy="33" rx="4.5" ry="4.2" fill="#fff" stroke="#c9d7df" stroke-width="1.4"/>
-        <ellipse cx="29" cy="35" rx="14" ry="11" fill="#fff" stroke="#c9d7df" stroke-width="1.5"/>
-        <g transform="rotate(-14 39 15)"><ellipse cx="39" cy="12" rx="3.3" ry="9" fill="#fff" stroke="#c9d7df" stroke-width="1.4"/><ellipse cx="39" cy="12.5" rx="1.5" ry="6" fill="#f6c6d0"/></g>
-        <g transform="rotate(12 46 15)"><ellipse cx="46" cy="12" rx="3.3" ry="9" fill="#fff" stroke="#c9d7df" stroke-width="1.4"/><ellipse cx="46" cy="12.5" rx="1.5" ry="6" fill="#f6c6d0"/></g>
-        <circle cx="42" cy="26" r="8.5" fill="#fff" stroke="#c9d7df" stroke-width="1.5"/>
+        <ellipse cx="14.5" cy="33" rx="4.5" ry="4.2" fill="${fur}" stroke="${line}" stroke-width="1.4"/>
+        <ellipse cx="29" cy="35" rx="14" ry="11" fill="${fur}" stroke="${line}" stroke-width="1.5"/>
+        <g transform="rotate(-14 39 15)"><ellipse cx="39" cy="12" rx="3.3" ry="9" fill="${fur}" stroke="${line}" stroke-width="1.4"/><ellipse cx="39" cy="12.5" rx="1.5" ry="6" fill="${inner}"/></g>
+        <g transform="rotate(12 46 15)"><ellipse cx="46" cy="12" rx="3.3" ry="9" fill="${fur}" stroke="${line}" stroke-width="1.4"/><ellipse cx="46" cy="12.5" rx="1.5" ry="6" fill="${inner}"/></g>
+        <circle cx="42" cy="26" r="8.5" fill="${fur}" stroke="${line}" stroke-width="1.5"/>
         <circle cx="44.5" cy="25" r="1.4" fill="#2f3a40"/>
         <circle cx="45" cy="24.5" r="0.45" fill="#fff"/>
         <ellipse cx="45.5" cy="29.3" rx="2" ry="1.3" fill="#f6c6d0" opacity="0.8"/>
         <circle cx="49.6" cy="27" r="1.1" fill="#e8a0b0"/>
-        <ellipse cx="37" cy="45" rx="5.5" ry="2.4" fill="#fff" stroke="#c9d7df" stroke-width="1.3"/>
+        <ellipse cx="37" cy="45" rx="5.5" ry="2.4" fill="${fur}" stroke="${line}" stroke-width="1.3"/>
       </g>
     </svg>`;
   const FOX = `
@@ -325,15 +485,146 @@
       <circle cx="20" cy="35" r="1.1" fill="#2f3a40"/><circle cx="20" cy="40" r="1.1" fill="#2f3a40"/>
     </svg>`;
 
+
+  // ---------- spring ----------
+  const DUCK = `
+    <svg class="critter duck" viewBox="0 0 64 50" aria-hidden="true">
+      <g class="waddle">
+        <path d="M10 30 L3 24 L12 27 Z" fill="#fff" stroke="#d8dccf" stroke-width="1.3" stroke-linejoin="round"/>
+        <ellipse cx="28" cy="34" rx="18" ry="11.5" fill="#fff" stroke="#d8dccf" stroke-width="1.4"/>
+        <path d="M18 31 Q27 25 35 33 Q27 39 18 31 Z" fill="#eef1e8"/>
+        <path d="M38 30 Q40 22 42 18" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+        <circle cx="44" cy="15" r="8.5" fill="#fff" stroke="#d8dccf" stroke-width="1.4"/>
+        <path d="M51 15.5 Q58 15 59 18 Q55 20.5 50.5 19 Z" fill="#f2a541"/>
+        <circle cx="46.5" cy="13" r="1.5" fill="#2f3a40"/><circle cx="47" cy="12.5" r="0.5" fill="#fff"/>
+        <ellipse cx="44" cy="18.5" rx="1.8" ry="1" fill="#f6b8c4" opacity="0.7"/>
+        <path d="M24 45 l-2 3.5 h5 Z M32 45 l-2 3.5 h5 Z" fill="#f2a541"/>
+      </g>
+    </svg>`;
+  const DUCKLING = `
+    <svg class="critter duckling" viewBox="0 0 32 30" aria-hidden="true">
+      <g class="waddle">
+        <ellipse cx="14" cy="19" rx="9.5" ry="7.5" fill="#ffd95a"/>
+        <path d="M8 18 Q13 14.5 17 19 Q12 22 8 18 Z" fill="#f6c443"/>
+        <circle cx="21" cy="10" r="6.3" fill="#ffd95a"/>
+        <path d="M21 4 q1 -2.5 2.5 -1.5" stroke="#f6c443" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+        <path d="M26.5 10.5 Q31 10.5 31 12.5 Q28.5 14 26 13 Z" fill="#f2a541"/>
+        <circle cx="23" cy="9" r="1.2" fill="#2f3a40"/><circle cx="23.4" cy="8.6" r="0.4" fill="#fff"/>
+        <path d="M11 26 l-1.5 2.8 h4 Z M17 26 l-1.5 2.8 h4 Z" fill="#f2a541"/>
+      </g>
+    </svg>`;
+  const TULIPS = `
+    <svg class="critter tulips" viewBox="0 0 40 46" aria-hidden="true">
+      <path d="M10 44 V24 M20 44 V18 M30 44 V26" stroke="#5c8a57" stroke-width="2" stroke-linecap="round"/>
+      <path d="M20 36 Q12 30 13 24 Q18 28 20 36 Z M20 38 Q28 32 28 27 Q23 30 20 38 Z" fill="#7aa874"/>
+      <path d="M5 18 Q5 26 10 26 Q15 26 15 18 L12.5 21 L10 16 L7.5 21 Z" fill="#f59ab4"/>
+      <path d="M15 12 Q15 20 20 20 Q25 20 25 12 L22.5 15 L20 10 L17.5 15 Z" fill="#f6c96b"/>
+      <path d="M25 20 Q25 28 30 28 Q35 28 35 20 L32.5 23 L30 18 L27.5 23 Z" fill="#c39bd9"/>
+    </svg>`;
+
+  // ---------- summer ----------
+  const FROG = `
+    <svg class="critter frog" viewBox="0 0 64 46" aria-hidden="true">
+      <ellipse cx="32" cy="34" rx="20" ry="11.5" fill="#7cc36b"/>
+      <ellipse cx="32" cy="37" rx="12" ry="7" fill="#c9eab0"/>
+      <circle cx="22" cy="17" r="8" fill="#7cc36b"/><circle cx="42" cy="17" r="8" fill="#7cc36b"/>
+      <circle cx="22" cy="16.5" r="5" fill="#fff"/><circle cx="42" cy="16.5" r="5" fill="#fff"/>
+      <circle cx="23" cy="17" r="2.6" fill="#2f3a40"/><circle cx="43" cy="17" r="2.6" fill="#2f3a40"/>
+      <circle cx="23.8" cy="16" r="0.9" fill="#fff"/><circle cx="43.8" cy="16" r="0.9" fill="#fff"/>
+      <ellipse cx="32" cy="25" rx="15" ry="7" fill="#7cc36b"/>
+      <path d="M26 27 Q32 31.5 38 27" stroke="#3f6e35" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+      <ellipse cx="21" cy="27" rx="2.6" ry="1.5" fill="#f4a6a0" opacity="0.6"/>
+      <ellipse cx="43" cy="27" rx="2.6" ry="1.5" fill="#f4a6a0" opacity="0.6"/>
+      <ellipse cx="16" cy="43" rx="6" ry="2.6" fill="#6ab35a"/><ellipse cx="48" cy="43" rx="6" ry="2.6" fill="#6ab35a"/>
+    </svg>`;
+  const BEE = `
+    <svg class="critter bee" viewBox="0 0 26 22" aria-hidden="true">
+      <ellipse cx="10" cy="5.5" rx="5" ry="4" fill="#dff1fb" opacity="0.9" stroke="#b9dcef" stroke-width="0.8"/>
+      <ellipse cx="16" cy="5" rx="4.5" ry="3.6" fill="#dff1fb" opacity="0.9" stroke="#b9dcef" stroke-width="0.8"/>
+      <ellipse cx="13" cy="13" rx="9" ry="6.5" fill="#ffd84d"/>
+      <path d="M9.5 7.2 Q8 13 9.5 18.8 M14.5 6.6 Q13 13 14.5 19.4" stroke="#3b3a33" stroke-width="2.2" fill="none"/>
+      <circle cx="19" cy="11.5" r="1.2" fill="#3b3a33"/>
+      <path d="M3.6 13 L1 13.8 L3.8 14.8 Z" fill="#3b3a33"/>
+    </svg>`;
+  const SUNFLOWER = `
+    <svg class="critter sunflower" viewBox="0 0 40 64" aria-hidden="true">
+      <path d="M20 62 V24" stroke="#4fa36b" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M20 46 Q10 40 9 33 Q17 36 20 46 Z M20 52 Q30 46 31 39 Q23 42 20 52 Z" fill="#4fa36b"/>
+      <g fill="#ffcc33">${Array.from({ length: 12 }, (_, i) => `<ellipse cx="20" cy="9" rx="3.4" ry="7" transform="rotate(${i * 30} 20 18)"/>`).join("")}</g>
+      <circle cx="20" cy="18" r="6.5" fill="#8a5a3c"/>
+      <circle cx="18" cy="16.5" r="1" fill="#6b4329"/><circle cx="22" cy="18" r="1" fill="#6b4329"/><circle cx="19.5" cy="20.5" r="1" fill="#6b4329"/>
+    </svg>`;
+
+  // ---------- fall ----------
+  const HEDGEHOG = `
+    <svg class="critter hedgehog" viewBox="0 0 66 46" aria-hidden="true">
+      <path d="M7 40 L4 33 L9 31 L7 24 L13 23 L13 16 L19 17 L21 10 L27 13 L31 6 L35 12 L40 8 L42 15 L48 13 L48 20 L53 22 L50 40 Z" fill="#8a5a3c"/>
+      <path d="M12 38 L10 33 L14 31 L13 25 L18 25 L19 19 L24 20 L27 14 L31 17 L35 12 L38 17 L43 16 L44 22 L48 25 L46 38 Z" fill="#a8703f"/>
+      <ellipse cx="50" cy="32" rx="12" ry="9.5" fill="#f1d9b5"/>
+      <circle cx="61" cy="32" r="2.4" fill="#3b2a20"/>
+      <circle cx="52" cy="28.5" r="1.8" fill="#3b2a20"/><circle cx="52.6" cy="27.9" r="0.6" fill="#fff"/>
+      <ellipse cx="53" cy="34" rx="2.2" ry="1.3" fill="#f4a6a0" opacity="0.7"/>
+      <path d="M45 24 q2 -3 4 -1" stroke="#c9a37a" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+      <ellipse cx="22" cy="42" rx="4" ry="2.3" fill="#6b4329"/><ellipse cx="42" cy="42" rx="4" ry="2.3" fill="#6b4329"/>
+    </svg>`;
+  const SQUIRREL = `
+    <svg class="critter squirrel" viewBox="0 0 60 64" aria-hidden="true">
+      <g class="tail">
+        <path d="M24 58 C4 58 -2 34 8 22 C16 12 30 14 30 24 C30 32 20 32 20 26 C14 34 14 50 28 54 Z" fill="#c9773d"/>
+        <path d="M10 26 C14 20 22 19 25 23" stroke="#e39a5c" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="0.8"/>
+      </g>
+      <ellipse cx="36" cy="46" rx="10.5" ry="12.5" fill="#c9773d"/>
+      <ellipse cx="38" cy="49" rx="6" ry="8.5" fill="#f6dfc0"/>
+      <path d="M30 18 L31 9 L35.5 15 Z" fill="#c9773d"/><path d="M42 18 L44 9 L46.5 16 Z" fill="#c9773d"/>
+      <circle cx="38" cy="25" r="10" fill="#c9773d"/>
+      <ellipse cx="41" cy="29" rx="6" ry="4.5" fill="#f6dfc0"/>
+      <circle cx="35" cy="23" r="1.8" fill="#3b2a20"/><circle cx="43.5" cy="23" r="1.8" fill="#3b2a20"/>
+      <circle cx="35.6" cy="22.4" r="0.6" fill="#fff"/><circle cx="44.1" cy="22.4" r="0.6" fill="#fff"/>
+      <ellipse cx="40" cy="27.4" rx="1.5" ry="1.05" fill="#3b2a20"/>
+      <ellipse cx="32" cy="27.5" rx="2" ry="1.2" fill="#f4a6a0" opacity="0.6"/>
+      <g class="acorn">
+        <ellipse cx="40" cy="41" rx="4.2" ry="5" fill="#d9a865"/>
+        <path d="M35.4 38.5 Q40 33 44.6 38.5 Q40 40.5 35.4 38.5 Z" fill="#8a5a3c"/>
+        <path d="M40 35 v-2.5" stroke="#6b4329" stroke-width="1.2" stroke-linecap="round"/>
+      </g>
+      <ellipse cx="35" cy="41.5" rx="3" ry="2.2" fill="#c9773d"/><ellipse cx="45" cy="41.5" rx="3" ry="2.2" fill="#c9773d"/>
+      <ellipse cx="32" cy="58" rx="4" ry="2.2" fill="#a35e2c"/><ellipse cx="41" cy="58" rx="4" ry="2.2" fill="#a35e2c"/>
+    </svg>`;
+  const MUSHROOMS = `
+    <svg class="critter mushrooms" viewBox="0 0 44 34" aria-hidden="true">
+      <path d="M12 32 V22 Q12 19 15 19 Q18 19 18 22 V32 Z" fill="#fbf1e1"/>
+      <path d="M3 22 Q3 8 15 8 Q27 8 27 22 Z" fill="#d9574a"/>
+      <circle cx="10" cy="15" r="2" fill="#fff"/><circle cx="18" cy="12" r="2.4" fill="#fff"/><circle cx="22" cy="18" r="1.6" fill="#fff"/>
+      <path d="M32 33 V27 Q32 25 34 25 Q36 25 36 27 V33 Z" fill="#fbf1e1"/>
+      <path d="M26.5 27 Q26.5 18 34 18 Q41.5 18 41.5 27 Z" fill="#e0874a"/>
+      <circle cx="31" cy="23" r="1.3" fill="#fff"/><circle cx="37" cy="22" r="1.5" fill="#fff"/>
+    </svg>`;
+
   function mountFooter() {
     const footer = document.getElementById("footer");
     if (!footer) return;
     footer.innerHTML = `
-      <div class="critters" aria-hidden="true">
-        <div class="spot" style="left:6%">${BUNNY}</div>
+      <div class="critters winter" aria-hidden="true">
+        <div class="spot" style="left:6%">${BUNNY()}</div>
         <div class="spot hide-small" style="left:38%">${SNOWMAN}</div>
         <div class="spot" style="left:58%">${TREE_BIRD}</div>
         <div class="spot" style="right:5%">${FOX}</div>
+      </div>
+      <div class="critters spring" aria-hidden="true">
+        <div class="spot" style="left:5%">${BUNNY("#e2c29f", "#c9a37a", "#f6c6d0")}</div>
+        <div class="spot hide-small" style="left:36%">${TULIPS}</div>
+        <div class="spot ducks" style="right:5%">${DUCK}${DUCKLING}${DUCKLING}</div>
+      </div>
+      <div class="critters summer" aria-hidden="true">
+        <div class="spot" style="left:8%">${SUNFLOWER}</div>
+        <div class="spot bees" style="left:22%">${BEE}</div>
+        <div class="spot bees two hide-small" style="left:55%">${BEE}</div>
+        <div class="spot" style="right:8%">${FROG}</div>
+      </div>
+      <div class="critters fall" aria-hidden="true">
+        <div class="spot" style="left:5%">${HEDGEHOG}</div>
+        <div class="spot hide-small" style="left:42%">${MUSHROOMS}</div>
+        <div class="spot" style="right:6%">${SQUIRREL}</div>
       </div>
       <svg class="hills" viewBox="0 0 400 48" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0 48V30 Q25 12 50 28 T100 26 T150 30 T200 24 T250 30 T300 22 T350 30 T400 26 V48Z" class="h1"/>
@@ -351,6 +642,13 @@
   // ---------- start ----------
   function boot() {
     mountFooter();
+    if (Theme.holiday) {
+      const header = document.querySelector("header");
+      const banner = document.createElement("div");
+      banner.className = "holiday-banner";
+      banner.textContent = `${Theme.holiday.emoji[0]} ${Theme.holiday.hello} ${Theme.holiday.emoji[1]}`;
+      if (header) header.after(banner);
+    }
     Theme.useChoice("auto");
     fetch("/api/status")
       .then((r) => r.json())

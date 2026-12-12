@@ -5,15 +5,21 @@ A shared tracker for who owes who among a group of friends.
 - Everyone signs in with one shared group passcode, then picks their name.
 - Anyone can charge one or more friends (or split a bill evenly).
 - Friends see what they owe, with a "Pay on Venmo" button filled in with the amount.
-- "Remind" opens a pre-written text to the friend who owes you.
+- "Remind" opens a short pre-written text with a private pay link (`/p/CODE`). The link opens a pay page with a Venmo button and "I already paid", no passcode needed, and shows as a preview card in Messages.
+- After someone taps a Venmo button and comes back, the app asks "Did you send it?"
+- Paying or confirming sets off a little burst of snowflakes, petals, seeds or leaves.
+- Everyone can pick an animal avatar.
+- Holiday surprises on New Year's, Valentine's, St. Patrick's, Earth Day, July 4, Halloween, Thanksgiving and Christmas (preview with `?holiday=halloween`).
 - The friend taps "I paid", and the person owed confirms it.
-- The look changes with the seasons, with falling snow, blossoms, dandelion seeds or leaves (and winter animals).
+- The look changes with the seasons, with falling snow, blossoms, dandelion seeds or leaves, and animals in the footer.
 - The owner page at `/admin` (owner password only) can change the season, edit or remove people, delete charges, and change passwords.
 
 ## How it's built
 
 - `public/index.html`: the main app page.
 - `public/admin.html`: the owner page.
+- `public/pay.html`: the pay page behind each pay link. `src/pages.js` fills in its preview card.
+- `public/og-*.png`: the preview card pictures, one per season.
 - `public/style.css`: the shared look.
 - `public/theme.js`: seasons, the moving background and the winter animals. Add `?season=spring` (or summer, fall, winter) to any link to preview a season.
 - `src/worker.js`: the Cloudflare Worker that serves the page and the API.

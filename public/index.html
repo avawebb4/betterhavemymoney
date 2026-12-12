@@ -52,7 +52,12 @@
     const shortDate = (ms) => new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric" });
     const siteUrl = location.origin;
     const avatarColors = ["#7aa874", "#d97757", "#6fb3e0", "#c9a227", "#a98bc9", "#5c9e93", "#e48aa0"];
-    const avatar = (p) => `<span class="avatar" style="background:${avatarColors[(p.id || 0) % avatarColors.length]}">${esc((p.name || "?").trim().charAt(0).toUpperCase())}</span>`;
+    const avatar = (p) => p.avatar
+      ? `<span class="avatar animal">${esc(p.avatar)}</span>`
+      : `<span class="avatar" style="background:${avatarColors[(p.id || 0) % avatarColors.length]}">${esc((p.name || "?").trim().charAt(0).toUpperCase())}</span>`;
+    const ANIMALS = ["🐰", "🦊", "🐻", "🐼", "🐨", "🐸", "🐥", "🦔", "🐿️", "🦉", "🐱", "🐶", "🐧", "🦌", "🐝", "🐢", "🦆", "🐞", "🐌", "🦋"];
+    // "$20" instead of "$20.00" when there are no cents (for texts)
+    const shortMoney = (cents) => "$" + (cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2));
 
     function toast(text) {
       const t = document.getElementById("toast");
@@ -110,6 +115,7 @@
         await loadState();
         if (!me()) return renderPickMe();
         render();
+        Theme.checkBack();
       } catch (e) {
         if (state.token) app.innerHTML = `<div class="card center"><p>${esc(e.message)}</p><button class="full" onclick="start()">Try again</button></div>`;
       }
@@ -119,6 +125,7 @@
       const data = await api("/state");
       state.people = data.people;
       state.charges = data.charges;
+      state.payLinks = data.payLinks || {};
       Theme.useChoice(data.season);
       if (state.meId && !me()) { state.meId = null; store.del("bhmm_me"); }
     }
@@ -203,7 +210,7 @@
     function renderPickMe() {
       renderWho();
       const list = state.people.length
-        ? `<div class="chips">${state.people.map((p) => `<button class="secondary" onclick="pickMe(${p.id})">${esc(p.name)}</button>`).join("")}</div>`
+        ? `<div class="chips">${state.people.map((p) => `<button class="secondary" onclick="pickMe(${p.id})">${p.avatar ? esc(p.avatar) + " " : ""}${esc(p.name)}</button>`).join("")}</div>`
         : `<p class="muted">Nobody's here yet. Add yourself below.</p>`;
       app.innerHTML = `
         <div class="card">
@@ -234,13 +241,18 @@
         <label for="pf-venmo">Venmo username <span class="muted">(so friends can pay you)</span></label>
         <input id="pf-venmo" type="text" maxlength="31" placeholder="@your-venmo" value="${esc(p.venmo ? "@" + p.venmo : "")}" autocapitalize="off" autocorrect="off">
         <label for="pf-phone">Phone number <span class="muted">(so friends can text you reminders)</span></label>
-        <input id="pf-phone" type="tel" maxlength="20" placeholder="(509) 555-0123" value="${esc(p.phone)}" autocomplete="tel">`;
+        <input id="pf-phone" type="tel" maxlength="20" placeholder="(509) 555-0123" value="${esc(p.phone)}" autocomplete="tel">
+        <label>Pick your animal</label>
+        <div class="animal-picker">${ANIMALS.map((a) => `
+          <label><input type="radio" name="pf-animal" value="${a}" ${p.avatar === a ? "checked" : ""}><span>${a}</span></label>`).join("")}
+        </div>`;
     }
     function readProfile() {
       return {
         name: document.getElementById("pf-name").value,
         venmo: document.getElementById("pf-venmo").value,
         phone: document.getElementById("pf-phone").value,
+        avatar: (document.querySelector("input[name=pf-animal]:checked") || {}).value || "",
       };
     }
 
@@ -334,15 +346,16 @@
         }).join("") + paidHistory(paid, "debtorId", "paid you");
     }
 
+    // The text that "Remind" fills in. The link at the end opens a pay page just for them,
+    // and phones show it as a little preview card ("Pay Ava $20").
     function reminderText(p, unpaid) {
       const total = sum(unpaid);
-      const whatFor = unpaid.map((c) => c.note).filter(Boolean);
-      const forText = whatFor.length ? ` for ${whatFor.join(", ")}` : "";
-      const my = me();
-      let text = `Hey ${p.name}! Friendly reminder that you owe me ${money(total)}${forText}.`;
-      if (my.venmo) text += ` You can Venmo me here: ${venmoLink(my.venmo, total, whatFor.join(", "))}`;
-      text += ` Mark it paid at ${siteUrl} once you do. Thanks!`;
-      return text;
+      const inOrder = [...unpaid].sort((x, y) => x.createdAt - y.createdAt);
+      const whatFor = [...new Set(inOrder.map((c) => c.note).filter(Boolean))];
+      const forText = whatFor.length ? ` for ${whatFor.join(" + ")}` : "";
+      const code = state.payLinks[`${state.meId}-${p.id}`];
+      const link = code ? `${siteUrl}/p/${code}` : (me().venmo ? venmoLink(me().venmo, total, whatFor.join(" + ")) : siteUrl);
+      return `Hi ${p.name}! ${Theme.e.icon} Just a reminder, you owe me ${shortMoney(total)}${forText}. Pay here: ${link}`;
     }
 
     // --- I owe ---
@@ -357,7 +370,7 @@
           let pay = "";
           if (unpaid.length) {
             pay = p.venmo
-              ? `<a class="button venmo small" href="${esc(venmoLink(p.venmo, sum(unpaid), notes))}" target="_blank" rel="noopener">Pay ${money(sum(unpaid))} on Venmo</a>`
+              ? `<a class="button venmo small" href="${esc(venmoLink(p.venmo, sum(unpaid), notes))}" target="_blank" rel="noopener" onclick="Theme.wentToVenmo({ creditorId: ${p.id} })">Pay ${money(sum(unpaid))} on Venmo</a>`
               : `<span class="muted">${esc(p.name)} hasn't added their Venmo yet.</span>`;
             if (unpaid.length > 1) pay += `<button class="small secondary" onclick="claimAll(${p.id})">I paid all of it</button>`;
           }
@@ -394,6 +407,7 @@
     async function act(id, action) {
       try {
         await api(`/charges/${id}/${action}`, { method: "POST", body: { actorId: state.meId } });
+        if (action === "claim" || action === "confirm") Theme.celebrate();
         toast({ claim: "Marked as paid. They'll confirm it.", confirm: "Paid ✓", reject: "Moved back to unpaid." }[action] || "Done");
         await refresh();
       } catch (e) { toast(e.message); }
@@ -406,9 +420,30 @@
       const open = state.charges.filter((c) => c.debtorId === state.meId && c.creditorId === creditorId && c.status === "open");
       try {
         for (const c of open) await api(`/charges/${c.id}/claim`, { method: "POST", body: { actorId: state.meId } });
+        Theme.celebrate();
         toast("Marked as paid. They'll confirm it.");
       } catch (e) { toast(e.message); }
       await refresh();
+    }
+
+    // Back from Venmo? Ask if they sent it.
+    Theme.onBackFromVenmo((info) => {
+      if (!info.creditorId) return;
+      if (!me()) return false; // still loading
+      const open = state.charges.filter((c) => c.debtorId === state.meId && c.creditorId === info.creditorId && c.status === "open");
+      if (!open.length) return;
+      askDidPay(info.creditorId, open);
+    });
+    async function askDidPay(creditorId, open) {
+      const them = person(creditorId);
+      const yes = await Theme.modal({
+        emoji: "💸",
+        title: "Did you send it?",
+        text: `Did you pay ${them ? them.name : "them"} ${money(sum(open))} on Venmo?`,
+        yes: "Yes, I paid",
+        no: "Not yet",
+      });
+      if (yes) claimAll(creditorId);
     }
 
     // --- New charge ---

@@ -7,6 +7,7 @@ const MAX_CENTS = 1_000_000; // $10,000 cap per charge, to catch typos
 const SESSION_DAYS = 180;
 const OWNER_SESSION_DAYS = 30;
 const SEASON_CHOICES = ["auto", "winter", "spring", "summer", "fall"];
+export const AVATARS = ["🐰", "🦊", "🐻", "🐼", "🐨", "🐸", "🐥", "🦔", "🐿️", "🦉", "🐱", "🐶", "🐧", "🦌", "🐝", "🐢", "🦆", "🐞", "🐌", "🦋"];
 
 export function initSchema(sql) {
   sql.exec(`CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`);
@@ -19,6 +20,17 @@ export function initSchema(sql) {
     phone TEXT NOT NULL DEFAULT '',
     created_at INTEGER NOT NULL
   )`);
+  sql.exec(`CREATE TABLE IF NOT EXISTS pay_links (
+    code TEXT PRIMARY KEY,
+    creditor_id INTEGER NOT NULL,
+    debtor_id INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    UNIQUE (creditor_id, debtor_id)
+  )`);
+  // Added later: each person's animal avatar. Safe to run again (fails quietly if it's already there).
+  try {
+    sql.exec(`ALTER TABLE people ADD COLUMN avatar TEXT NOT NULL DEFAULT ''`);
+  } catch {}
   sql.exec(`CREATE TABLE IF NOT EXISTS charges (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     creditor_id INTEGER NOT NULL,
@@ -87,6 +99,10 @@ function cleanPhone(v) {
   if (digits.length < 7 || digits.length > 15) return null;
   return s;
 }
+function cleanAvatar(v) {
+  const s = String(v ?? "");
+  return s === "" || AVATARS.includes(s) ? s : null;
+}
 function toCents(v) {
   const n = Number(v);
   if (!Number.isFinite(n)) return null;
@@ -96,7 +112,43 @@ function toCents(v) {
 }
 
 function personRow(p) {
-  return { id: p.id, name: p.name, venmo: p.venmo, phone: p.phone };
+  return { id: p.id, name: p.name, venmo: p.venmo, phone: p.phone, avatar: p.avatar || "" };
+}
+
+const CODE_CHARS = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function newCode() {
+  const bytes = crypto.getRandomValues(new Uint8Array(10));
+  return [...bytes].map((b) => CODE_CHARS[b % CODE_CHARS.length]).join("");
+}
+
+// One private pay link for each "who owes who" pair, reused for every reminder.
+function payLinkFor(sql, creditorId, debtorId) {
+  const row = first(sql, "SELECT code FROM pay_links WHERE creditor_id = ? AND debtor_id = ?", creditorId, debtorId);
+  if (row) return row.code;
+  const code = newCode();
+  sql.exec("INSERT INTO pay_links (code, creditor_id, debtor_id, created_at) VALUES (?, ?, ?, ?)", code, creditorId, debtorId, Date.now());
+  return code;
+}
+
+// What the pay page shows: who is owed, and the unpaid charges.
+export function payInfo(sql, code) {
+  const link = first(sql, "SELECT * FROM pay_links WHERE code = ?", code);
+  if (!link) return null;
+  const creditor = first(sql, "SELECT * FROM people WHERE id = ?", link.creditor_id);
+  const debtor = first(sql, "SELECT * FROM people WHERE id = ?", link.debtor_id);
+  if (!creditor || !debtor) return null;
+  const charges = rows(
+    sql,
+    "SELECT * FROM charges WHERE creditor_id = ? AND debtor_id = ? AND status != 'paid' ORDER BY created_at",
+    link.creditor_id,
+    link.debtor_id
+  ).map(chargeRow);
+  return {
+    creditor: { name: creditor.name, venmo: creditor.venmo, avatar: creditor.avatar || "" },
+    debtor: { name: debtor.name, avatar: debtor.avatar || "" },
+    charges: charges.map((c) => ({ id: c.id, amountCents: c.amountCents, note: c.note, status: c.status, createdAt: c.createdAt })),
+    season: currentSeason(sql),
+  };
 }
 function chargeRow(c) {
   return {
@@ -253,6 +305,25 @@ export async function handleApi(request, sql) {
     return json({ token: newSession(sql) });
   }
 
+  // --- pay links: anyone with the private link can see and mark that one debt ---
+  let pm = path.match(/^\/pay\/([A-Za-z0-9]{6,20})$/);
+  if (method === "GET" && pm) {
+    const info = payInfo(sql, pm[1]);
+    return info ? json(info) : fail("This pay link doesn't work anymore.", 404);
+  }
+  pm = path.match(/^\/pay\/([A-Za-z0-9]{6,20})\/claim$/);
+  if (method === "POST" && pm) {
+    const link = first(sql, "SELECT * FROM pay_links WHERE code = ?", pm[1]);
+    if (!link) return fail("This pay link doesn't work anymore.", 404);
+    sql.exec(
+      "UPDATE charges SET status = 'claimed', claimed_at = ? WHERE creditor_id = ? AND debtor_id = ? AND status = 'open'",
+      Date.now(),
+      link.creditor_id,
+      link.debtor_id
+    );
+    return json({ ok: true });
+  }
+
   // --- everything below needs the group passcode ---
   if (!isLoggedIn(sql, request)) return fail("Please enter the group passcode.", 401);
 
@@ -265,7 +336,13 @@ export async function handleApi(request, sql) {
        ORDER BY created_at DESC`,
       Date.now() - 60 * 86400000 // keep 60 days of paid history
     ).map(chargeRow);
-    return json({ people, charges, season: currentSeason(sql) });
+    const payLinks = {};
+    for (const c of charges) {
+      if (c.status === "paid") continue;
+      const key = `${c.creditorId}-${c.debtorId}`;
+      if (!payLinks[key]) payLinks[key] = payLinkFor(sql, c.creditorId, c.debtorId);
+    }
+    return json({ people, charges, payLinks, season: currentSeason(sql) });
   }
 
   if (method === "POST" && path === "/people") {
@@ -273,13 +350,15 @@ export async function handleApi(request, sql) {
     const name = cleanName(body.name);
     const venmo = cleanVenmo(body.venmo);
     const phone = cleanPhone(body.phone);
+    const avatar = cleanAvatar(body.avatar);
     if (!name) return fail("Enter a name (up to 40 characters).");
     if (venmo === null) return fail("Venmo usernames can only have letters, numbers, - and _.");
     if (phone === null) return fail("That phone number doesn't look right.");
+    if (avatar === null) return fail("Pick one of the animals.");
     if (first(sql, "SELECT id FROM people WHERE name = ? COLLATE NOCASE", name)) {
       return fail(`${name} is already in the group.`, 409);
     }
-    sql.exec("INSERT INTO people (name, venmo, phone, created_at) VALUES (?, ?, ?, ?)", name, venmo, phone, Date.now());
+    sql.exec("INSERT INTO people (name, venmo, phone, avatar, created_at) VALUES (?, ?, ?, ?, ?)", name, venmo, phone, avatar, Date.now());
     const person = first(sql, "SELECT * FROM people WHERE name = ? COLLATE NOCASE", name);
     return json({ person: personRow(person) }, 201);
   }
@@ -293,12 +372,14 @@ export async function handleApi(request, sql) {
     const name = body.name === undefined ? existing.name : cleanName(body.name);
     const venmo = body.venmo === undefined ? existing.venmo : cleanVenmo(body.venmo);
     const phone = body.phone === undefined ? existing.phone : cleanPhone(body.phone);
+    const avatar = body.avatar === undefined ? existing.avatar || "" : cleanAvatar(body.avatar);
     if (!name) return fail("Enter a name (up to 40 characters).");
     if (venmo === null) return fail("Venmo usernames can only have letters, numbers, - and _.");
     if (phone === null) return fail("That phone number doesn't look right.");
+    if (avatar === null) return fail("Pick one of the animals.");
     const clash = first(sql, "SELECT id FROM people WHERE name = ? COLLATE NOCASE AND id != ?", name, id);
     if (clash) return fail(`${name} is already in the group.`, 409);
-    sql.exec("UPDATE people SET name = ?, venmo = ?, phone = ? WHERE id = ?", name, venmo, phone, id);
+    sql.exec("UPDATE people SET name = ?, venmo = ?, phone = ?, avatar = ? WHERE id = ?", name, venmo, phone, avatar, id);
     return json({ person: personRow(first(sql, "SELECT * FROM people WHERE id = ?", id)) });
   }
 
@@ -451,6 +532,7 @@ async function handleOwner(request, sql, method, path) {
     const id = Number(m[1]);
     if (!first(sql, "SELECT id FROM people WHERE id = ?", id)) return fail("That person isn't in the group.", 404);
     sql.exec("DELETE FROM charges WHERE (creditor_id = ? OR debtor_id = ?) AND status != 'paid'", id, id);
+    sql.exec("DELETE FROM pay_links WHERE creditor_id = ? OR debtor_id = ?", id, id);
     sql.exec("DELETE FROM people WHERE id = ?", id);
     return json({ ok: true });
   }
