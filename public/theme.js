@@ -54,6 +54,7 @@
     canvas.setAttribute("aria-hidden", "true");
     const ctx = canvas.getContext("2d");
     let w = 0, h = 0, dpr = 1, items = [], last = 0, running = false;
+    let sizedWidth = 0;
 
     const rand = (a, b) => a + Math.random() * (b - a);
     const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -167,11 +168,17 @@
       },
     };
 
+    // Phones show and hide the address bar while scrolling, which changes the
+    // window height. To keep things falling smoothly, the canvas is sized once to
+    // the tallest the screen can be, and only re-made when the width changes
+    // (like turning the phone sideways).
     function resize() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      w = window.innerWidth; h = window.innerHeight;
+      w = window.innerWidth;
+      h = Math.max(window.innerHeight, document.documentElement.clientHeight, window.screen ? window.screen.height : 0);
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       canvas.style.width = w + "px"; canvas.style.height = h + "px";
+      sizedWidth = w;
     }
 
     function spawn(p, anywhere) {
@@ -235,7 +242,13 @@
       requestAnimationFrame(loop);
     }
 
-    window.addEventListener("resize", () => { if (Theme.season) reset(); });
+    let resizeTimer;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (Theme.season && Math.abs(window.innerWidth - sizedWidth) > 1) reset();
+      }, 200);
+    });
     return { reset };
   })();
 

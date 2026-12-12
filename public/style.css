@@ -41,12 +41,7 @@
 body {
   font-family: "Nunito", ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--ink);
-  background:
-    radial-gradient(circle at 8% 12%, var(--blob1) 0, transparent 28%),
-    radial-gradient(circle at 92% 30%, var(--blob2) 0, transparent 25%),
-    radial-gradient(circle at 15% 85%, var(--blob3) 0, transparent 30%),
-    var(--cream);
-  background-attachment: fixed;
+  background: var(--cream);
   line-height: 1.5;
   min-height: 100vh;
   display: flex;
@@ -222,7 +217,19 @@ details summary::before { content: var(--more); }
 details[open] summary { margin-bottom: 0.3rem; }
 
 /* ---------- moving seasonal background ---------- */
-#sky { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+/* soft color blobs behind everything, on a fixed layer so scrolling stays smooth */
+body::before {
+  content: ""; position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh;
+  z-index: -1; pointer-events: none; transform: translateZ(0);
+  background:
+    radial-gradient(circle at 8% 12%, var(--blob1) 0, transparent 28%),
+    radial-gradient(circle at 92% 30%, var(--blob2) 0, transparent 25%),
+    radial-gradient(circle at 15% 85%, var(--blob3) 0, transparent 30%);
+}
+#sky {
+  position: fixed; top: 0; left: 0; pointer-events: none; z-index: 0;
+  transform: translateZ(0); will-change: transform; /* its own layer, so scrolling doesn't redraw it */
+}
 header, main, footer { position: relative; z-index: 1; }
 
 /* ---------- footer: hills, flowers and winter animals ---------- */
