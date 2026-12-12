@@ -19,7 +19,7 @@
 </head>
 <body>
   <header>
-    <a class="brand" href="/"><span class="brand-mascot"></span>Better Have My Money</a>
+    <a class="brand" href="/app"><span class="brand-mascot"></span>Better Have My Money</a>
     <div id="who"></div>
   </header>
 
@@ -59,6 +59,7 @@
     const me = () => person(state.meId);
     const shortDate = (ms) => new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric" });
     const siteUrl = location.origin;
+    const appUrl = siteUrl + "/app";
     const avatarColors = ["#7aa874", "#d97757", "#6fb3e0", "#c9a227", "#a98bc9", "#5c9e93", "#e48aa0"];
     const avatar = (p) => p.avatar
       ? `<span class="avatar animal">${esc(p.avatar)}</span>`
@@ -362,7 +363,7 @@
       const whatFor = [...new Set(inOrder.map((c) => c.note).filter(Boolean))];
       const forText = whatFor.length ? ` for ${whatFor.join(" + ")}` : "";
       const code = state.payLinks[`${state.meId}-${p.id}`];
-      const link = code ? `${siteUrl}/p/${code}` : (me().venmo ? venmoLink(me().venmo, total, whatFor.join(" + ")) : siteUrl);
+      const link = code ? `${siteUrl}/p/${code}` : (me().venmo ? venmoLink(me().venmo, total, whatFor.join(" + ")) : appUrl);
       return `Hi ${p.name}! ${Theme.e.icon} Just a reminder, you owe me ${shortMoney(total)}${forText}. Pay here: ${link}`;
     }
 
@@ -716,8 +717,8 @@
         } catch (err) { setMessage(m, err.message); e.target.disabled = false; }
       };
       document.getElementById("copy").onclick = async () => {
-        try { await navigator.clipboard.writeText(siteUrl); toast("Link copied"); }
-        catch { prompt("Copy this link:", siteUrl); }
+        try { await navigator.clipboard.writeText(appUrl); toast("Link copied"); }
+        catch { prompt("Copy this link:", appUrl); }
       };
     }
 

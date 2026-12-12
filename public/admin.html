@@ -41,8 +41,8 @@
 </head>
 <body>
   <header>
-    <a class="brand" href="/"><span class="brand-mascot"></span>Better Have My Money</a>
-    <div id="who"><a class="link small" href="/">← App</a></div>
+    <a class="brand" href="/app"><span class="brand-mascot"></span>Better Have My Money</a>
+    <div id="who"><a class="link small" href="/app">← App</a></div>
   </header>
 
   <main id="app"><p class="empty">Loading…</p></main>
@@ -117,7 +117,7 @@
     function renderNotSetUp() {
       app.innerHTML = `<div class="card center"><div class="hello"><span class="art">${Theme.mascot(84)}</span><h1>No group yet</h1></div>
         <p class="muted">Set up the group on the main page first. You'll pick your owner password there.</p>
-        <a class="button full" href="/">Go to the app</a></div>`;
+        <a class="button full" href="/app">Go to the app</a></div>`;
     }
 
     function renderLogin() {

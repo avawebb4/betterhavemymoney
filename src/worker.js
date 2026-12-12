@@ -42,6 +42,17 @@ export default {
       return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
     }
 
+    // The main link ("/").
+    if (url.pathname === "/") {
+      // ===== CLASS PROJECT (BMIS 235): delete from here... =====
+      // Shows the class project page (public/project/) at the main link.
+      return env.ASSETS.fetch(new Request(new URL("/project/", url), request));
+      // ===== ...to here after presenting, along with the public/project folder. =====
+      // Without the class page, the main link opens the app.
+      // eslint-disable-next-line no-unreachable
+      return Response.redirect(new URL("/app", url), 302);
+    }
+
     // Everything else is the web pages themselves (files in /public).
     return env.ASSETS.fetch(request);
   },

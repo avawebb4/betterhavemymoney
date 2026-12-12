@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!--
+    CLASS PROJECT PAGE (BMIS 235 final). After presenting, delete this whole
+    public/project folder and the marked block in src/worker.js. The app itself
+    lives in public/app and keeps working without anything in this folder.
+  -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Better Have My Money · Ava Webb</title>
+  <meta name="description" content="BMIS 235 final project by Ava Webb: a shared Venmo tracker for a friend group.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" id="favicon" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" id="theme-color" content="#fbf6ec">
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    main { max-width: 46rem; }
+    .section-label {
+      font-family: "Fredoka", "Nunito", ui-rounded, sans-serif; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.95rem;
+      color: var(--sage-dark); margin-bottom: 0.6rem;
+    }
+    .card { padding: 1.3rem 1.4rem; margin-bottom: 1.25rem; }
+    .lines { display: grid; gap: 0.9rem; }
+    .lines dt { font-weight: 800; color: var(--moss); }
+    .lines dd { margin: 0.15rem 0 0; font-size: 1.05rem; }
+    /* Blank spots for Ava's own words. Remove the "todo" class once filled in. */
+    .todo {
+      border: 2px dashed var(--line); border-radius: 12px; padding: 0.55rem 0.8rem;
+      color: var(--muted); font-style: italic; background: #fff;
+    }
+    .todo::before { content: "✏️ "; font-style: normal; }
+    .lead { font-size: 1.05rem; margin-bottom: 0.9rem; }
+    .cta { display: flex; gap: 0.6rem; flex-wrap: wrap; margin: 0.2rem 0 1.2rem; }
+    .cta .button { font-size: 1.02rem; padding: 0.75rem 1.4rem; }
+    .shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; margin-bottom: 1.1rem; }
+    .shots figure { margin: 0; text-align: center; }
+    .shots img {
+      width: 100%; height: auto; border-radius: 18px; border: 1.5px solid var(--line);
+      box-shadow: 0 10px 24px -16px rgba(60, 80, 60, 0.5); background: var(--cream);
+    }
+    .shots figcaption { font-size: 0.85rem; color: var(--muted); font-weight: 700; margin-top: 0.4rem; }
+    .features { list-style: none; display: grid; gap: 0.45rem; }
+    .features li { display: flex; gap: 0.55rem; align-items: baseline; }
+    .features li::before { content: "🌿"; font-size: 0.9rem; }
+    [data-season=winter] .features li::before { content: "❄️"; }
+    [data-season=summer] .features li::before { content: "🌻"; }
+    [data-season=fall] .features li::before { content: "🍂"; }
+    @media (max-width: 560px) {
+      .shots { grid-template-columns: repeat(3, minmax(9.5rem, 1fr)); overflow-x: auto; padding-bottom: 0.4rem; scroll-snap-type: x mandatory; }
+      .shots figure { scroll-snap-align: start; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/"><span class="brand-mascot"></span>Better Have My Money</a>
+    <div id="who"><a class="link small" href="/app">Open the app</a></div>
+  </header>
+
+  <main>
+    <!-- 1. THE PROBLEM: Ava's three lines, word for word -->
+    <section class="card" id="problem" aria-labelledby="problem-title">
+      <h2 class="section-label" id="problem-title">The problem</h2>
+      <dl class="lines">
+        <div>
+          <dt>The problem</dt>
+          <dd class="todo">Your words here: what's slow, broken, or missing, and for whom?</dd>
+        </div>
+        <div>
+          <dt>How I found it</dt>
+          <dd class="todo">Your words here: what you noticed, and how you know it's real.</dd>
+        </div>
+        <div>
+          <dt>What "fixed" looks like</dt>
+          <dd class="todo">Your words here: how you'd know your solution worked.</dd>
+        </div>
+      </dl>
+    </section>
+
+    <!-- 2. THE SOLUTION: the tool and links to it -->
+    <section class="card" id="solution" aria-labelledby="solution-title">
+      <h2 class="section-label" id="solution-title">The solution</h2>
+      <p class="lead">Better Have My Money is a shared tracker for who owes who in a friend group, built around Venmo.</p>
+      <div class="cta">
+        <a class="button" href="/app">Open the app</a>
+      </div>
+      <div class="shots">
+        <figure>
+          <img src="/project/img/charge.jpg" alt="Charging two friends and splitting a $60 dinner three ways" width="390" height="760" loading="lazy">
+          <figcaption>Charge or split</figcaption>
+        </figure>
+        <figure>
+          <img src="/project/img/owed.jpg" alt="The Owed to me screen with a Remind button that opens a pre-written text" width="390" height="760" loading="lazy">
+          <figcaption>Remind with one tap</figcaption>
+        </figure>
+        <figure>
+          <img src="/project/img/pay.jpg" alt="The pay page a friend opens from the text, with a Pay on Venmo button" width="390" height="760" loading="lazy">
+          <figcaption>Friends pay on Venmo</figcaption>
+        </figure>
+      </div>
+      <ul class="features">
+        <li>Charge one or more friends, or split a bill evenly.</li>
+        <li>"Remind" opens a short text with a private pay link. No passcode needed to pay.</li>
+        <li>The pay link opens Venmo with the amount and note filled in.</li>
+        <li>Friends can pick which charges to pay, and two people can net out what they owe each other.</li>
+        <li>After someone pays, they tap "I paid" and the person owed confirms it.</li>
+      </ul>
+    </section>
+
+    <!-- 3. DID IT WORK? In Ava's own words -->
+    <section class="card" id="did-it-work" aria-labelledby="work-title">
+      <h2 class="section-label" id="work-title">Did it work?</h2>
+      <dl class="lines">
+        <div>
+          <dt>How it was used, and by whom</dt>
+          <dd class="todo">Your words here.</dd>
+        </div>
+        <div>
+          <dt>Whether it fixed the problem, and how I know</dt>
+          <dd class="todo">Your words here.</dd>
+        </div>
+        <div>
+          <dt>What I changed after testing</dt>
+          <dd class="todo">Your words here.</dd>
+        </div>
+      </dl>
+    </section>
+  </main>
+
+  <!-- 4. YOUR NAME: written right into the page so it shows even without JavaScript -->
+  <footer id="footer"><div class="ground">&copy; 2026 Ava Webb</div></footer>
+
+  <script src="/theme.js"></script>
+</body>
+</html>

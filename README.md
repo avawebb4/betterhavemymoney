@@ -20,7 +20,7 @@ A shared tracker for who owes who among a group of friends.
 
 ## How it's built
 
-- `public/index.html`: the main app page.
+- `public/app/index.html`: the main app page, at `/app`.
 - `public/admin.html`: the owner page.
 - `public/pay.html`: the pay page behind each pay link. `src/pages.js` fills in its preview card.
 - `public/og-*.png`: the preview card pictures, one per season.
@@ -32,3 +32,14 @@ A shared tracker for who owes who among a group of friends.
 - `wrangler.jsonc`: Cloudflare settings.
 
 Pushing to `main` deploys the site to https://betterhavemymoney.awebb4.workers.dev.
+
+## Class project page (BMIS 235)
+
+For the class, the main link shows a project page (`public/project/`) with the problem, the solution and "Did it work?". The app itself is at `/app`.
+
+To remove the class page after presenting:
+
+1. Delete the `public/project` folder.
+2. In `src/worker.js`, delete the lines between `CLASS PROJECT: delete from here` and `...to here after presenting`.
+
+After that, the main link goes straight to the app. Pay links, the owner page and home screen icons keep working.

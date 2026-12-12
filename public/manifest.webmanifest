@@ -2,7 +2,7 @@
   "name": "Better Have My Money",
   "short_name": "BHMM",
   "description": "Keep track of who owes who in your friend group, and pay on Venmo.",
-  "start_url": "/",
+  "start_url": "/app",
   "scope": "/",
   "display": "standalone",
   "background_color": "#fbf6ec",
@@ -13,7 +13,7 @@
     { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "New charge", "url": "/?tab=charge", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
-    { "name": "I owe", "url": "/?tab=iOwe", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+    { "name": "New charge", "url": "/app?tab=charge", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "I owe", "url": "/app?tab=iOwe", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
   ]
 }

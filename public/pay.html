@@ -32,7 +32,7 @@
 </head>
 <body>
   <header>
-    <a class="brand" href="/"><span class="brand-mascot"></span>Better Have My Money</a>
+    <a class="brand" href="/app"><span class="brand-mascot"></span>Better Have My Money</a>
   </header>
 
   <main id="app"><p class="empty">Loading…</p></main>
@@ -81,7 +81,7 @@
     }
 
     function renderGone() {
-      app.innerHTML = `<div class="card empty"><span class="art">${Theme.mascot(84)}</span>This pay link doesn't work anymore.<br><a class="button full" href="/">Open the app</a></div>`;
+      app.innerHTML = `<div class="card empty"><span class="art">${Theme.mascot(84)}</span>This pay link doesn't work anymore.<br><a class="button full" href="/app">Open the app</a></div>`;
     }
 
     function render() {
@@ -97,7 +97,7 @@
             <span class="art">${Theme.mascot(84)}</span>
             <h1>All paid up!</h1>
             <p class="muted">You don't owe ${esc(them.name)} anything right now.</p>
-            <a class="button full secondary" href="/">Open the app</a>
+            <a class="button full secondary" href="/app">Open the app</a>
           </div>`;
         return;
       }
@@ -135,7 +135,7 @@
           ${actions}
         </div>
         <div class="card">${many ? `<p class="muted pick-hint" style="margin:0 0 0.2rem">Uncheck anything you're not paying yet.</p>` : ""}${list}</div>
-        <p class="center"><a class="link small" href="/">Open the full app</a></p>`;
+        <p class="center"><a class="link small" href="/app">Open the full app</a></p>`;
 
       const v = document.getElementById("venmo");
       if (v) v.addEventListener("click", (e) => {
