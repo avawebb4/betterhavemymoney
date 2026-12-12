@@ -246,7 +246,7 @@ footer .ground { background: var(--hill1); padding: 0.4rem 1rem 1.1rem; margin-t
   14% { transform: translateY(-6px); }
   18% { transform: translateY(0); }
 }
-.fox .tail { animation: wag 2.8s ease-in-out infinite alternate; transform-origin: 34px 52px; }
+.fox .tail { animation: wag 2.8s ease-in-out infinite alternate; transform-origin: 33px 53px; }
 @keyframes wag { from { transform: rotate(-5deg); } to { transform: rotate(6deg); } }
 .tree .bird { animation: peck 4.5s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
 @keyframes peck {

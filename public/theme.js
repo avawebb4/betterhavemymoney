@@ -258,24 +258,27 @@
   const FOX = `
     <svg class="critter fox" viewBox="0 0 64 60" aria-hidden="true">
       <g class="tail">
-        <path d="M34 54 C56 58 62 38 52 28 C54 40 48 49 34 49 Z" fill="#e98a4a"/>
-        <path d="M52 28 C57 31 59 37 57.5 42 C55 37 52 33 48.5 31.5 C49.5 30 50.5 29 52 28 Z" fill="#fff8f0"/>
+        <path d="M33 55 C54 59 61 41 52 31 C53 42 47 50 33 50 Z" fill="#ec9250"/>
+        <path d="M52 31 C56.5 34 58.5 39 57.5 43.5 C55 39 52 35.5 48.5 34 C49.5 32.8 50.6 31.8 52 31 Z" fill="#fffaf3"/>
       </g>
-      <ellipse cx="28" cy="43" rx="12" ry="14" fill="#e98a4a"/>
-      <ellipse cx="28" cy="47" rx="6.5" ry="9.5" fill="#fff8f0"/>
-      <path d="M18.5 17 L20.5 3.5 L27 12.5 Z" fill="#e98a4a"/>
-      <path d="M37.5 17 L35.5 3.5 L29 12.5 Z" fill="#e98a4a"/>
-      <path d="M20.3 13 L21.2 6.5 L24.5 11.2 Z" fill="#6b3f2a"/>
-      <path d="M35.7 13 L34.8 6.5 L31.5 11.2 Z" fill="#6b3f2a"/>
-      <circle cx="28" cy="21" r="10.5" fill="#e98a4a"/>
-      <ellipse cx="23.2" cy="25.6" rx="5.6" ry="4.1" fill="#fff8f0"/><ellipse cx="32.8" cy="25.6" rx="5.6" ry="4.1" fill="#fff8f0"/>
-      <path d="M22 20.5 q1.6 -1.8 3.2 0" stroke="#3b2a20" stroke-width="1.4" fill="none" stroke-linecap="round"/>
-      <path d="M30.8 20.5 q1.6 -1.8 3.2 0" stroke="#3b2a20" stroke-width="1.4" fill="none" stroke-linecap="round"/>
-      <ellipse cx="28" cy="25" rx="1.6" ry="1.2" fill="#3b2a20"/>
-      <ellipse cx="21.5" cy="24.5" rx="2" ry="1.2" fill="#f4a6a0" opacity="0.6"/>
-      <ellipse cx="34.5" cy="24.5" rx="2" ry="1.2" fill="#f4a6a0" opacity="0.6"/>
-      <ellipse cx="23.5" cy="56" rx="4" ry="2.2" fill="#6b3f2a"/>
-      <ellipse cx="32.5" cy="56" rx="4" ry="2.2" fill="#6b3f2a"/>
+      <ellipse cx="28" cy="44.5" rx="11" ry="12.5" fill="#ec9250"/>
+      <ellipse cx="28" cy="47.5" rx="6" ry="8" fill="#fffaf3"/>
+      <path d="M16.8 19.5 L17.5 3.5 Q22 7 26.5 12 Z" fill="#ec9250"/>
+      <path d="M39.2 19.5 L38.5 3.5 Q34 7 29.5 12 Z" fill="#ec9250"/>
+      <path d="M18.8 15.5 L19.3 7.5 Q21.8 9.8 23.9 12.4 Z" fill="#f7c2b2"/>
+      <path d="M37.2 15.5 L36.7 7.5 Q34.2 9.8 32.1 12.4 Z" fill="#f7c2b2"/>
+      <ellipse cx="28" cy="22.5" rx="12.2" ry="10.6" fill="#ec9250"/>
+      <ellipse cx="28" cy="27" rx="5.6" ry="4" fill="#fffaf3"/>
+      <circle cx="23.2" cy="21.2" r="2" fill="#3b2a20"/>
+      <circle cx="32.8" cy="21.2" r="2" fill="#3b2a20"/>
+      <circle cx="23.8" cy="20.5" r="0.7" fill="#fff"/>
+      <circle cx="33.4" cy="20.5" r="0.7" fill="#fff"/>
+      <ellipse cx="28" cy="25.4" rx="1.5" ry="1.05" fill="#3b2a20"/>
+      <path d="M26.6 27.2 Q28 28.5 29.4 27.2" stroke="#3b2a20" stroke-width="0.8" fill="none" stroke-linecap="round"/>
+      <ellipse cx="19.6" cy="25" rx="1.9" ry="1.1" fill="#f4a6a0" opacity="0.55"/>
+      <ellipse cx="36.4" cy="25" rx="1.9" ry="1.1" fill="#f4a6a0" opacity="0.55"/>
+      <ellipse cx="24" cy="56.3" rx="3.4" ry="1.9" fill="#a8683f"/>
+      <ellipse cx="32" cy="56.3" rx="3.4" ry="1.9" fill="#a8683f"/>
     </svg>`;
   const TREE_BIRD = `
     <svg class="critter tree" viewBox="0 0 50 70" aria-hidden="true">
