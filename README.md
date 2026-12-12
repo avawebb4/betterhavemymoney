@@ -11,6 +11,8 @@ A shared tracker for who owes who among a group of friends.
 - When two people owe each other, "Net it out" clears both sides and leaves one charge for the difference.
 - Paying or confirming sets off a little burst of snowflakes, petals, seeds or leaves.
 - Everyone can pick an animal avatar.
+- A hedgehog is the face of the app: he's the logo, appears in every season's footer dressed for the season or holiday, and shows up on welcome screens, empty screens and pop-ups.
+- It can be added to the home screen as an app ("BHMM"), with a hedgehog icon. The Group tab explains how.
 - Holiday surprises on New Year's, Valentine's, St. Patrick's, Earth Day, July 4, Halloween, Thanksgiving and Christmas (preview with `?holiday=halloween`).
 - The friend taps "I paid", and the person owed confirms it.
 - The look changes with the seasons, with falling snow, blossoms, dandelion seeds or leaves, and animals in the footer.
@@ -22,6 +24,7 @@ A shared tracker for who owes who among a group of friends.
 - `public/admin.html`: the owner page.
 - `public/pay.html`: the pay page behind each pay link. `src/pages.js` fills in its preview card.
 - `public/og-*.png`: the preview card pictures, one per season.
+- `public/manifest.webmanifest`, `public/icon-*.png`, `public/apple-touch-icon.png`: the home screen app settings and icons.
 - `public/style.css`: the shared look.
 - `public/theme.js`: seasons, the moving background and the winter animals. Add `?season=spring` (or summer, fall, winter) to any link to preview a season.
 - `src/worker.js`: the Cloudflare Worker that serves the page and the API.

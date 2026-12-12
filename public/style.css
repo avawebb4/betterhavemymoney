@@ -357,3 +357,26 @@ footer .ground { background: var(--hill1); padding: 0.4rem 1rem 1.1rem; margin-t
 /* ---------- netting out ---------- */
 .net-card { border-color: var(--sage); background: linear-gradient(180deg, var(--sage-soft), var(--card) 70%); }
 .net-card .name { font-size: 1rem; }
+
+/* ---------- the hedgehog ---------- */
+.brand-mascot { display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none;
+  border-radius: 50%; background: var(--sage-soft); margin-right: 0.15rem; }
+.brand-mascot .mascot { width: 40px; height: 40px; }
+header .brand svg.mascot { width: 40px; height: 40px; }
+.art .mascot { display: block; margin: 0 auto 0.2rem; }
+.modal-emoji .mascot { display: block; margin: 0 auto; }
+.mascot .mascot-body { transform-box: fill-box; transform-origin: 50% 100%; animation: breathe 3.6s ease-in-out infinite; }
+@keyframes breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.025, 0.975); } }
+.mascot .mascot-eye { transform-box: fill-box; transform-origin: 50% 50%; animation: blink 5s infinite; }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+.hero .mascot { width: 70px; height: 67px; }
+.hero { z-index: 2; }
+@media (prefers-reduced-motion: reduce) { .mascot .mascot-body, .mascot .mascot-eye { animation: none; } }
+
+/* ---------- home screen app ---------- */
+header { padding-top: max(0.9rem, env(safe-area-inset-top)); }
+footer .ground { padding-bottom: max(1.1rem, env(safe-area-inset-bottom)); }
+.app-card-top { display: flex; gap: 0.9rem; align-items: center; margin-bottom: 0.6rem; }
+.app-card-top img { border-radius: 14px; flex: none; box-shadow: 0 2px 8px -4px rgba(0,0,0,0.3); }
+.app-steps { margin: 0.3rem 0 0 1.2rem; display: grid; gap: 0.35rem; }
+.share-ico { display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 6px; background: var(--sage-soft); font-size: 0.8rem; }

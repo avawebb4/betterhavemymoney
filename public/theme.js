@@ -60,6 +60,12 @@
     // Shows a season right away (used for previews on the owner page).
     show(season) { apply(season); },
     holiday: holidayKey ? { key: holidayKey, ...HOLIDAYS[holidayKey] } : null,
+    // The hedgehog, dressed for today (or for a given outfit).
+    mascot(size = 64, outfit) {
+      const key = outfit || (Theme.holiday && HOLIDAY_OUTFIT[Theme.holiday.key]) || Theme.season;
+      return mascotSvg(key, size);
+    },
+    outfits: () => Object.keys(OUTFITS),
     // A burst of snowflakes / petals / seeds / leaves, by default where you last tapped.
     celebrate(x, y) {
       const tap = Theme.lastTap || { x: window.innerWidth / 2, y: window.innerHeight / 2 };
@@ -87,8 +93,9 @@
     Theme.season = season;
     Theme.e = EMOJI[season];
     document.documentElement.dataset.season = season;
-    const icon = document.getElementById("favicon");
-    if (icon) icon.href = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>${Theme.e.icon}</text></svg>`;
+    const bar = document.getElementById("theme-color");
+    if (bar) bar.setAttribute("content", { winter: "#f3f6f8", spring: "#fbf6ec", summer: "#fdf8e8", fall: "#fbf3e6" }[season]);
+    document.querySelectorAll(".brand-mascot").forEach((el) => { el.innerHTML = Theme.mascot(44); });
     if (changed) {
       sky.reset();
       document.dispatchEvent(new CustomEvent("seasonchange", { detail: season }));
@@ -368,6 +375,70 @@
     return { reset, burst };
   })();
 
+
+  // ---------- the hedgehog (the face of the app) ----------
+  // Draws him facing right, holding a coin, dressed for the season or holiday.
+  const flower = (x, y, petal, r = 2.6) =>
+    [0, 72, 144, 216, 288].map((a) => {
+      const rad = (a * Math.PI) / 180;
+      return `<circle cx="${(x + Math.cos(rad) * r).toFixed(1)}" cy="${(y + Math.sin(rad) * r).toFixed(1)}" r="${(r * 0.8).toFixed(1)}" fill="${petal}"/>`;
+    }).join("") + `<circle cx="${x}" cy="${y}" r="${(r * 0.6).toFixed(1)}" fill="#f6c96b"/>`;
+  const OUTFITS = {
+    winter: {
+      mid: `<path d="M47 56 Q53 72 70 76 L69 82.5 Q49 79 43 60 Z" fill="#d9576f"/><path d="M49 63 Q54 72 64 76" stroke="#f5b3c4" stroke-width="1.4" fill="none" stroke-dasharray="3 3"/><path d="M44 61 L34 70 L38 73 L47 66 Z" fill="#c4475f"/><path d="M36 69.5 l2.6 2.4 M38.8 67 l2.6 2.4" stroke="#f5b3c4" stroke-width="1.1"/>`,
+      over: `<path d="M44 37 Q44 14 60 14 Q76 16 74 38 Z" fill="#5f93a6"/><path d="M43 35 Q59 29 75 36 L74 42 Q59 35 44 41 Z" fill="#e1eef3"/><path d="M50 22 v12 M56 18 v14 M62 17 v15 M68 20 v14" stroke="#4f7f91" stroke-width="1.3" opacity="0.5"/><circle cx="60" cy="13" r="5.5" fill="#fff" stroke="#d6e3ea" stroke-width="1"/>`,
+    },
+    spring: {
+      over: flower(47, 33, "#f59ab4") + flower(55, 28, "#fbd3df") + flower(63, 29, "#c39bd9") + flower(70, 34, "#f59ab4") +
+        `<path d="M44 37 Q58 25 74 37" stroke="#7aa874" stroke-width="1.6" fill="none"/>`,
+    },
+    summer: {
+      over: `<path d="M57 54 L47 51" stroke="#2f3a40" stroke-width="1.8" stroke-linecap="round"/><rect x="59" y="51" width="13" height="9" rx="3.5" fill="#2f3a40"/><path d="M61.5 53.5 l3 -1" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity="0.8"/>` +
+        `<path d="M40 34 Q58 30 78 36 Q74 38 70 37 Q66 22 56 22 Q47 22 46 34 Q43 34.5 40 34 Z" fill="#f2d48f"/><path d="M46 33 Q58 29 70 34" stroke="#e8834f" stroke-width="2.4" fill="none"/>`,
+      hideEye: true,
+    },
+    fall: {
+      over: `<g transform="rotate(-20 60 27)"><path d="M60 17 Q69 24 60 37 Q51 24 60 17 Z" fill="#d97a3a"/><path d="M60 20 V38" stroke="#a5463a" stroke-width="1.2"/></g><g transform="rotate(25 51 31)"><path d="M51 23 Q58 29 51 39 Q44 29 51 23 Z" fill="#e3a33b"/></g>`,
+    },
+    christmas: {
+      over: `<path d="M44 38 Q50 14 66 16 Q80 18 86 34 L80 36 Q74 26 66 26 Q72 30 76 38 Z" fill="#d9574a"/><circle cx="85" cy="35" r="4.5" fill="#fff"/><path d="M42 36 Q59 30 77 37 L76 43 Q59 36 43 42 Z" fill="#fff"/>`,
+    },
+    halloween: {
+      over: `<path d="M36 40 Q59 30 84 40 Q60 46 36 40 Z" fill="#5b3f7a"/><path d="M48 38 L60 8 Q63 14 70 38 Z" fill="#6c4d8f"/><path d="M50 34 Q60 31 69 34 L69 37 Q60 34 50 37 Z" fill="#f2a541"/>`,
+    },
+    party: {
+      over: `<path d="M48 36 L60 8 L71 36 Z" fill="#6fb3e0"/><path d="M52.5 26 L67 26 M55.5 18 L64 18" stroke="#f6c96b" stroke-width="3"/><circle cx="60" cy="8" r="3.5" fill="#f59ab4"/>`,
+    },
+    valentines: { coin: "heart", over: flower(55, 29, "#f59ab4") + flower(64, 30, "#f9c9d6") },
+    stpatricks: { over: `<g fill="#4fa36b"><circle cx="57" cy="25" r="4"/><circle cx="64" cy="25" r="4"/><circle cx="60.5" cy="19" r="4"/></g><path d="M60.5 25 L59 34" stroke="#3a8454" stroke-width="1.6"/>` },
+  };
+  const HOLIDAY_OUTFIT = { christmas: "christmas", halloween: "halloween", newyear: "party", july4: "party", valentines: "valentines", stpatricks: "stpatricks", earthday: "spring", thanksgiving: "fall" };
+
+  function mascotSvg(outfitKey, size = 64, extraClass = "") {
+    const o = OUTFITS[outfitKey] || {};
+    const coin = o.coin === "heart"
+      ? `<path d="M46 88 C30 78 32 64 40 64 C44 64 46 67 46 69 C46 67 48 64 52 64 C60 64 62 78 46 88 Z" fill="#f2668b" stroke="#d9476f" stroke-width="1.6"/>`
+      : `<circle cx="46" cy="76" r="12" fill="#f6c96b" stroke="#d9a13b" stroke-width="2"/><text x="46" y="81" text-anchor="middle" font-size="14" font-weight="700" fill="#a06b00" font-family="system-ui, sans-serif">$</text>`;
+    const eye = o.hideEye ? "" : `<circle cx="66" cy="56" r="3" fill="#3b2a20"/><circle cx="67" cy="55" r="1" fill="#fff"/>`;
+    return `<svg class="mascot ${extraClass}" viewBox="4 4 92 88" width="${size}" height="${size}" aria-hidden="true">
+      <g class="mascot-body">
+        <path d="M14 72 L10 62 L17 59 L13 49 L22 47 L21 37 L30 38 L33 28 L41 33 L47 22 L53 31 L60 25 L63 35 L71 33 L72 43 L80 47 L78 72 Z" fill="#8a5a3c"/>
+        <path d="M22 70 L19 62 L25 59 L23 51 L30 50 L31 42 L38 43 L42 35 L48 39 L53 32 L57 39 L64 38 L66 46 L72 50 L70 70 Z" fill="#a8703f"/>
+        <ellipse cx="30" cy="86" rx="7" ry="3.4" fill="#6b4329"/><ellipse cx="66" cy="86" rx="7" ry="3.4" fill="#6b4329"/>
+        ${o.under || ""}
+        <ellipse cx="64" cy="62" rx="18" ry="15" fill="#f1d9b5"/>
+        <circle cx="80" cy="62" r="3.6" fill="#3b2a20"/>
+        <g class="mascot-eye">${eye}</g>
+        <ellipse cx="68" cy="66" rx="3.5" ry="2" fill="#f4a6a0" opacity="0.7"/>
+        <path d="M74 68 Q77 70 80 68.5" stroke="#3b2a20" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+        ${o.mid || ""}
+        ${coin}
+        <ellipse cx="57" cy="75" rx="4" ry="3" fill="#f1d9b5"/>
+        ${o.over || ""}
+      </g>
+    </svg>`;
+  }
+
   // ---------- pop-up ("Did you pay?") ----------
   function modal({ emoji = "", title, text = "", yes = "Yes", no = "Not yet" }) {
     return new Promise((resolve) => {
@@ -580,17 +651,6 @@
     </svg>`;
 
   // ---------- fall ----------
-  const HEDGEHOG = `
-    <svg class="critter hedgehog" viewBox="0 0 66 46" aria-hidden="true">
-      <path d="M7 40 L4 33 L9 31 L7 24 L13 23 L13 16 L19 17 L21 10 L27 13 L31 6 L35 12 L40 8 L42 15 L48 13 L48 20 L53 22 L50 40 Z" fill="#8a5a3c"/>
-      <path d="M12 38 L10 33 L14 31 L13 25 L18 25 L19 19 L24 20 L27 14 L31 17 L35 12 L38 17 L43 16 L44 22 L48 25 L46 38 Z" fill="#a8703f"/>
-      <ellipse cx="50" cy="32" rx="12" ry="9.5" fill="#f1d9b5"/>
-      <circle cx="61" cy="32" r="2.4" fill="#3b2a20"/>
-      <circle cx="52" cy="28.5" r="1.8" fill="#3b2a20"/><circle cx="52.6" cy="27.9" r="0.6" fill="#fff"/>
-      <ellipse cx="53" cy="34" rx="2.2" ry="1.3" fill="#f4a6a0" opacity="0.7"/>
-      <path d="M45 24 q2 -3 4 -1" stroke="#c9a37a" stroke-width="1.2" fill="none" stroke-linecap="round"/>
-      <ellipse cx="22" cy="42" rx="4" ry="2.3" fill="#6b4329"/><ellipse cx="42" cy="42" rx="4" ry="2.3" fill="#6b4329"/>
-    </svg>`;
   const SQUIRREL = `
     <svg class="critter squirrel" viewBox="0 0 60 64" aria-hidden="true">
       <g class="tail">
@@ -624,30 +684,36 @@
       <circle cx="31" cy="23" r="1.3" fill="#fff"/><circle cx="37" cy="22" r="1.5" fill="#fff"/>
     </svg>`;
 
+  // In the footer he wears the season's outfit, or the holiday's on a holiday.
+  const hero = (season) => mascotSvg((Theme.holiday && HOLIDAY_OUTFIT[Theme.holiday.key]) || season, 70, "walk");
+
   function mountFooter() {
     const footer = document.getElementById("footer");
     if (!footer) return;
     footer.innerHTML = `
       <div class="critters winter" aria-hidden="true">
-        <div class="spot" style="left:6%">${BUNNY()}</div>
-        <div class="spot hide-small" style="left:38%">${SNOWMAN}</div>
-        <div class="spot" style="left:58%">${TREE_BIRD}</div>
-        <div class="spot" style="right:5%">${FOX}</div>
+        <div class="spot" style="left:3%">${BUNNY()}</div>
+        <div class="spot hero" style="left:24%">${hero("winter")}</div>
+        <div class="spot hide-small" style="left:46%">${SNOWMAN}</div>
+        <div class="spot" style="left:60%">${TREE_BIRD}</div>
+        <div class="spot" style="right:3%">${FOX}</div>
       </div>
       <div class="critters spring" aria-hidden="true">
-        <div class="spot" style="left:5%">${BUNNY("#e2c29f", "#c9a37a", "#f6c6d0")}</div>
-        <div class="spot hide-small" style="left:36%">${TULIPS}</div>
+        <div class="spot" style="left:3%">${BUNNY("#e2c29f", "#c9a37a", "#f6c6d0")}</div>
+        <div class="spot hero" style="left:24%">${hero("spring")}</div>
+        <div class="spot hide-small" style="left:46%">${TULIPS}</div>
         <div class="spot ducks" style="right:5%">${DUCK}${DUCKLING}${DUCKLING}</div>
       </div>
       <div class="critters summer" aria-hidden="true">
-        <div class="spot" style="left:8%">${SUNFLOWER}</div>
-        <div class="spot bees" style="left:22%">${BEE}</div>
+        <div class="spot" style="left:5%">${SUNFLOWER}</div>
+        <div class="spot hero" style="left:22%">${hero("summer")}</div>
+        <div class="spot bees" style="left:12%">${BEE}</div>
         <div class="spot bees two hide-small" style="left:55%">${BEE}</div>
         <div class="spot" style="right:8%">${FROG}</div>
       </div>
       <div class="critters fall" aria-hidden="true">
-        <div class="spot" style="left:5%">${HEDGEHOG}</div>
-        <div class="spot hide-small" style="left:42%">${MUSHROOMS}</div>
+        <div class="spot hero" style="left:6%">${hero("fall")}</div>
+        <div class="spot hide-small" style="left:40%">${MUSHROOMS}</div>
         <div class="spot" style="right:6%">${SQUIRREL}</div>
       </div>
       <svg class="hills" viewBox="0 0 400 48" preserveAspectRatio="none" aria-hidden="true">
