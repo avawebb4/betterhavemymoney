@@ -11,7 +11,7 @@ A shared tracker for who owes who among a group of friends.
 - When two people owe each other, "Net it out" clears both sides and leaves one charge for the difference.
 - Paying or confirming sets off a little burst of snowflakes, petals, seeds or leaves.
 - Everyone can pick an animal avatar.
-- A hedgehog is the face of the app: he's the logo, appears in every season's footer dressed for the season or holiday, and shows up on welcome screens, empty screens and pop-ups.
+- Quill the hedgehog is the face of the app: he's the logo, appears in every season's footer dressed for the season or holiday, and shows up on welcome screens, empty screens and pop-ups.
 - It can be added to the home screen as an app ("BHMM"), with a hedgehog icon. The Group tab explains how.
 - Holiday surprises on New Year's, Valentine's, St. Patrick's, Earth Day, July 4, Halloween, Thanksgiving and Christmas (preview with `?holiday=halloween`).
 - The friend taps "I paid", and the person owed confirms it.

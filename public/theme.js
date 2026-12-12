@@ -95,7 +95,8 @@
     document.documentElement.dataset.season = season;
     const bar = document.getElementById("theme-color");
     if (bar) bar.setAttribute("content", { winter: "#f3f6f8", spring: "#fbf6ec", summer: "#fdf8e8", fall: "#fbf3e6" }[season]);
-    document.querySelectorAll(".brand-mascot").forEach((el) => { el.innerHTML = Theme.mascot(44); });
+    // The hedgehog's name is Quill.
+    document.querySelectorAll(".brand-mascot").forEach((el) => { el.innerHTML = Theme.mascot(44); el.title = "Quill"; });
     if (changed) {
       sky.reset();
       document.dispatchEvent(new CustomEvent("seasonchange", { detail: season }));
