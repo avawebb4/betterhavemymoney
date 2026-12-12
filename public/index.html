@@ -132,14 +132,17 @@
     setInterval(() => { if (document.visibilityState === "visible") refresh(); }, 30000);
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refresh(); });
 
+    // The owner button only shows on devices where owner settings have been unlocked.
+    const ownerButton = () => store.get("bhmm_owner") ? `<a class="owner-link" href="/admin" title="Owner settings" aria-label="Owner settings">⚙️</a>` : "";
+
     function renderWho() {
       const who = document.getElementById("who");
       if (state.token && me()) {
-        who.innerHTML = `Hi, <b>${esc(me().name)}</b><button class="link small" onclick="switchPerson()">Not you?</button>`;
+        who.innerHTML = `Hi, <b>${esc(me().name)}</b><button class="link small" onclick="switchPerson()">Not you?</button>${ownerButton()}`;
       } else if (state.token) {
-        who.innerHTML = `<button class="link small" onclick="logOut()">Log out</button>`;
+        who.innerHTML = `<button class="link small" onclick="logOut()">Log out</button>${ownerButton()}`;
       } else {
-        who.innerHTML = "";
+        who.innerHTML = ownerButton();
       }
     }
 
