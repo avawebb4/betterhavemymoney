@@ -340,3 +340,20 @@ footer .ground { background: var(--hill1); padding: 0.4rem 1rem 1.1rem; margin-t
   font-size: 1.4rem; background: #fff; border: 1.5px solid var(--line); cursor: pointer;
 }
 .animal-picker input:checked + span { background: var(--sage-soft); border-color: var(--sage); box-shadow: 0 0 0 3px var(--sage-soft); }
+
+/* ---------- picking which charges to pay ---------- */
+.charge.pick { cursor: pointer; justify-content: flex-start; }
+.charge.pick .what { flex: 1; }
+.charge.pick input {
+  appearance: none; -webkit-appearance: none; flex: none; width: 1.4rem; height: 1.4rem; border-radius: 50%;
+  border: 2px solid var(--line); background: #fff; display: grid; place-items: center; cursor: pointer; margin-right: 0.15rem;
+}
+.charge.pick input:checked { background: var(--sage); border-color: var(--sage); }
+.charge.pick input:checked::after { content: "✓"; color: #fff; font-size: 0.8rem; font-weight: 800; }
+.charge.pick:has(input:not(:checked)) .what, .charge.pick:has(input:not(:checked)) .amt { opacity: 0.45; }
+.pick-hint { margin-top: 0.35rem; font-size: 0.85rem; }
+.button.disabled { opacity: 0.55; pointer-events: none; }
+
+/* ---------- netting out ---------- */
+.net-card { border-color: var(--sage); background: linear-gradient(180deg, var(--sage-soft), var(--card) 70%); }
+.net-card .name { font-size: 1rem; }

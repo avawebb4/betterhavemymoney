@@ -38,6 +38,8 @@
     const app = document.getElementById("app");
     const code = (location.pathname.match(/\/p\/([A-Za-z0-9]+)/) || [])[1];
     let info = null;
+    const skipped = new Set(); // charges they un-checked
+    const picked = () => info.charges.filter((c) => c.status === "open" && !skipped.has(c.id));
 
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const money = (cents) => "$" + (cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2));
@@ -93,19 +95,26 @@
         return;
       }
 
-      const list = info.charges.map((c) => `
-        <div class="charge">
-          <div class="what">${esc(c.note || "No description")}<div class="muted">${new Date(c.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</div></div>
-          <span class="amt">${money(c.amountCents)}</span>
-          ${c.status === "claimed" ? `<div class="cbtns"><span class="pill waiting">You said paid</span></div>` : ""}
-        </div>`).join("");
+      const many = open.length > 1;
+      const day = (c) => new Date(c.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+      const list = info.charges.map((c) => c.status === "claimed"
+        ? `<div class="charge">
+             <div class="what">${esc(c.note || "No description")}<div class="muted">${day(c)}</div></div>
+             <span class="amt">${money(c.amountCents)}</span>
+             <div class="cbtns"><span class="pill waiting">You said paid</span></div>
+           </div>`
+        : `<label class="charge ${many ? "pick" : ""}">
+             ${many ? `<input type="checkbox" class="pay-pick" value="${c.id}" ${skipped.has(c.id) ? "" : "checked"}>` : ""}
+             <div class="what">${esc(c.note || "No description")}<div class="muted">${day(c)}</div></div>
+             <span class="amt">${money(c.amountCents)}</span>
+           </label>`).join("");
 
       let actions = "";
       if (open.length) {
         actions = them.venmo
-          ? `<a class="button venmo" id="venmo" href="${esc(venmoLink(them.venmo, sum(open), notes))}">Pay ${money(sum(open))} on Venmo</a>`
+          ? `<a class="button venmo" id="venmo" href="#"></a>`
           : `<p class="muted" style="margin-top:1rem">${esc(them.name)} hasn't added their Venmo yet. Pay them however you usually do.</p>`;
-        actions += `<button class="paid-btn secondary" id="paid">I already paid ✓</button>`;
+        actions += `<button class="paid-btn secondary" id="paid"></button>`;
       } else {
         actions = `<div class="status">Thanks! Waiting for ${esc(them.name)} to confirm. ${Theme.e.who}</div>`;
       }
@@ -115,25 +124,61 @@
           ${avatar(them)}
           <p class="muted">Hi ${esc(info.debtor.name)}! You owe ${esc(them.name)}</p>
           <div class="big">${money(sum(open.length ? open : waiting))}</div>
-          ${notes ? `<p class="muted">for ${esc(notes)}</p>` : ""}
+          <p class="muted" id="for">${notes ? `for ${esc(notes)}` : ""}</p>
           ${actions}
         </div>
-        <div class="card">${list}</div>
+        <div class="card">${many ? `<p class="muted pick-hint" style="margin:0 0 0.2rem">Uncheck anything you're not paying yet.</p>` : ""}${list}</div>
         <p class="center"><a class="link small" href="/">Open the full app</a></p>`;
 
       const v = document.getElementById("venmo");
       if (v) v.addEventListener("click", (e) => {
-        Theme.wentToVenmo({ code });
-        Theme.openVenmo(e, them.venmo, sum(open), notes);
+        const chosen = picked();
+        if (!chosen.length) { e.preventDefault(); return; }
+        Theme.wentToVenmo({ code, ids: chosen.map((c) => c.id) });
+        Theme.openVenmo(e, them.venmo, sum(chosen), chosen.map((c) => c.note).filter(Boolean).join(" + "));
       });
       const paid = document.getElementById("paid");
-      if (paid) paid.onclick = () => markPaid();
+      if (paid) paid.onclick = () => markPaid(picked().map((c) => c.id));
+      app.querySelectorAll(".pay-pick").forEach((box) => box.addEventListener("change", () => {
+        if (box.checked) skipped.delete(Number(box.value)); else skipped.add(Number(box.value));
+        updateButtons();
+      }));
+      updateButtons();
     }
 
-    async function markPaid() {
+    // Keeps the big amount and the buttons in step with the checkboxes.
+    function updateButtons() {
+      const open = info.charges.filter((c) => c.status === "open");
+      if (!open.length) return;
+      const chosen = picked();
+      const total = sum(chosen);
+      const big = app.querySelector(".pay-hero .big");
+      if (big) big.textContent = money(total);
+      const forLine = document.getElementById("for");
+      const chosenNotes = [...new Set(chosen.map((c) => c.note).filter(Boolean))].join(" + ");
+      if (forLine) forLine.textContent = chosenNotes ? `for ${chosenNotes}` : "";
+      const v = document.getElementById("venmo");
+      if (v) {
+        v.textContent = chosen.length ? `Pay ${money(total)} on Venmo` : "Pick something to pay";
+        v.href = chosen.length ? venmoLink(info.creditor.venmo, total, chosen.map((c) => c.note).filter(Boolean).join(" + ")) : "#";
+        v.classList.toggle("disabled", !chosen.length);
+      }
+      const paid = document.getElementById("paid");
+      if (paid) {
+        paid.textContent = chosen.length === open.length ? "I already paid ✓" : chosen.length === 1 ? "I already paid this one ✓" : `I already paid these ${chosen.length} ✓`;
+        paid.disabled = !chosen.length;
+      }
+    }
+
+    async function markPaid(ids) {
       try {
-        const res = await fetch(`/api/pay/${code}/claim`, { method: "POST" });
+        const res = await fetch(`/api/pay/${code}/claim`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(ids ? { ids } : {}),
+        });
         if (!res.ok) throw new Error();
+        skipped.clear(); // whatever is left starts checked again
         Theme.celebrate();
         toast(`Yay! ${info.creditor.name} will confirm it.`);
         await load();
@@ -141,9 +186,9 @@
     }
 
     // Back from Venmo? Ask if they sent it.
-    Theme.onBackFromVenmo(() => {
+    Theme.onBackFromVenmo((back) => {
       if (!info) return false;
-      const open = info.charges.filter((c) => c.status === "open");
+      const open = info.charges.filter((c) => c.status === "open" && (!back.ids || back.ids.includes(c.id)));
       if (!open.length) return;
       askDidPay(open);
     });
@@ -155,7 +200,7 @@
         yes: "Yes, I paid",
         no: "Not yet",
       });
-      if (yes) markPaid();
+      if (yes) markPaid(open.map((c) => c.id));
     }
 
     load();

@@ -289,6 +289,7 @@
       const views = { owedToMe: viewOwedToMe, iOwe: viewIOwe, charge: viewCharge, group: viewGroup };
       app.innerHTML = tabBar + views[state.tab]();
       if (state.tab === "charge") wireChargeForm();
+      if (state.tab === "iOwe") updatePayButtons();
       if (state.tab === "group") wireGroup();
     }
     function showTab(t) { state.tab = t; render(); window.scrollTo(0, 0); }
@@ -318,7 +319,7 @@
         return `<div class="card empty"><span class="art">${Theme.e.noneOwed}</span>Nobody owes you right now.<br><button class="full" onclick="showTab('charge')">Charge someone</button></div>` + paidHistory(paid, "debtorId", "paid you");
       }
       const grandTotal = sum(mine);
-      return `<div class="summary"><span class="emoji">${Theme.e.owed}</span><span>You're owed</span><span class="big">${money(grandTotal)}</span></div>` +
+      return `<div class="summary"><span class="emoji">${Theme.e.owed}</span><span>You're owed</span><span class="big">${money(grandTotal)}</span></div>` + netCards() +
         groupBy(mine, "debtorId").map(({ person: p, list }) => {
           const unpaid = list.filter((c) => c.status === "open");
           const remind = unpaid.length
@@ -359,36 +360,120 @@
     }
 
     // --- I owe ---
+    // Charges you've un-checked (so you can pay just some of them), by who you owe.
+    const skipped = {};
+    const isPicked = (c) => !(skipped[c.creditorId] && skipped[c.creditorId].has(c.id));
+    const pickedFor = (creditorId) => state.charges.filter((c) =>
+      c.debtorId === state.meId && c.creditorId === creditorId && c.status === "open" && isPicked(c));
+
     function viewIOwe() {
       const mine = state.charges.filter((c) => c.debtorId === state.meId && c.status !== "paid");
       const paid = state.charges.filter((c) => c.debtorId === state.meId && c.status === "paid");
-      if (!mine.length) return `<div class="card empty"><span class="art">${Theme.e.noneOwe}</span>You don't owe anyone. All clear!</div>` + paidHistory(paid, "creditorId", "you paid");
+      if (!mine.length) return netCards() + `<div class="card empty"><span class="art">${Theme.e.noneOwe}</span>You don't owe anyone. All clear!</div>` + paidHistory(paid, "creditorId", "you paid");
       return `<div class="summary owe"><span class="emoji">${Theme.e.owe}</span><span>You owe</span><span class="big">${money(sum(mine))}</span></div>` +
+        netCards() +
         groupBy(mine, "creditorId").map(({ person: p, list }) => {
           const unpaid = list.filter((c) => c.status === "open");
-          const notes = unpaid.map((c) => c.note).filter(Boolean).join(", ");
+          const many = unpaid.length > 1;
+          const rows = list.map((c) => c.status === "claimed"
+            ? `<div class="charge">
+                 ${chargeLabel(c)}
+                 <span class="amt">${money(c.amountCents)}</span>
+                 <div class="cbtns"><span class="pill waiting">Waiting for ${esc(p.name)} to confirm</span></div>
+               </div>`
+            : `<label class="charge ${many ? "pick" : ""}">
+                 ${many ? `<input type="checkbox" class="pay-pick" data-c="${p.id}" value="${c.id}" ${isPicked(c) ? "checked" : ""}>` : ""}
+                 ${chargeLabel(c)}
+                 <span class="amt">${money(c.amountCents)}</span>
+               </label>`).join("");
           let pay = "";
           if (unpaid.length) {
-            pay = p.venmo
-              ? `<a class="button venmo small" href="${esc(venmoLink(p.venmo, sum(unpaid), notes))}" target="_blank" rel="noopener" onclick="payOnVenmo(event, ${p.id})">Pay ${money(sum(unpaid))} on Venmo</a>`
-              : `<span class="muted">${esc(p.name)} hasn't added their Venmo yet.</span>`;
-            if (unpaid.length > 1) pay += `<button class="small secondary" onclick="claimAll(${p.id})">I paid all of it</button>`;
+            pay = (p.venmo
+              ? `<a class="button venmo small" id="venmo-${p.id}" href="#" target="_blank" rel="noopener" onclick="payOnVenmo(event, ${p.id})"></a>`
+              : `<span class="muted">${esc(p.name)} hasn't added their Venmo yet.</span>`) +
+              `<button class="small secondary" id="claim-${p.id}" onclick="claimPicked(${p.id})"></button>`;
           }
-          const rows = list.map((c) => `
-            <div class="charge">
-              ${chargeLabel(c)}
-              <span class="amt">${money(c.amountCents)}</span>
-              <div class="cbtns">${c.status === "claimed"
-                ? `<span class="pill waiting">Waiting for ${esc(p.name)} to confirm</span>`
-                : `<button class="small" onclick="act(${c.id}, 'claim')">I paid</button>`}</div>
-            </div>`).join("");
           return `
-            <div class="card owe">
+            <div class="card owe" data-creditor="${p.id}">
               <div class="person-head"><span class="name">${avatar(p)}${esc(p.name)}</span><span class="total">${money(sum(list))}</span></div>
+              ${many ? `<p class="muted pick-hint">Uncheck anything you're not paying yet.</p>` : ""}
               ${rows}
               ${pay ? `<div class="actions">${pay}</div>` : ""}
             </div>`;
         }).join("") + paidHistory(paid, "creditorId", "you paid");
+    }
+
+    // Keeps the Venmo and "I paid" buttons in step with the checkboxes.
+    function updatePayButtons() {
+      const ids = new Set(state.charges.filter((c) => c.debtorId === state.meId && c.status === "open").map((c) => c.creditorId));
+      for (const creditorId of ids) {
+        const picked = pickedFor(creditorId);
+        const total = sum(picked);
+        const p = person(creditorId);
+        const v = document.getElementById(`venmo-${creditorId}`);
+        if (v && p) {
+          v.textContent = picked.length ? `Pay ${money(total)} on Venmo` : "Pick something to pay";
+          v.href = picked.length ? venmoLink(p.venmo, total, picked.map((c) => c.note).filter(Boolean).join(", ")) : "#";
+          v.classList.toggle("disabled", !picked.length);
+        }
+        const b = document.getElementById(`claim-${creditorId}`);
+        if (b) {
+          const all = state.charges.filter((c) => c.debtorId === state.meId && c.creditorId === creditorId && c.status === "open").length;
+          b.textContent = picked.length === all ? "I already paid ✓" : picked.length === 1 ? "I already paid this one ✓" : `I already paid these ${picked.length} ✓`;
+          b.disabled = !picked.length;
+        }
+      }
+    }
+    document.addEventListener("change", (e) => {
+      if (!e.target.classList || !e.target.classList.contains("pay-pick")) return;
+      const creditorId = Number(e.target.dataset.c), id = Number(e.target.value);
+      skipped[creditorId] = skipped[creditorId] || new Set();
+      if (e.target.checked) skipped[creditorId].delete(id); else skipped[creditorId].add(id);
+      updatePayButtons();
+    });
+
+    // --- netting out ---
+    // People you owe AND who owe you, with what's open both ways.
+    function mutualDebts() {
+      const out = [];
+      for (const p of state.people) {
+        if (p.id === state.meId) continue;
+        const theyOwe = state.charges.filter((c) => c.creditorId === state.meId && c.debtorId === p.id && c.status === "open");
+        const iOwe = state.charges.filter((c) => c.creditorId === p.id && c.debtorId === state.meId && c.status === "open");
+        if (theyOwe.length && iOwe.length) out.push({ p, theyOwe: sum(theyOwe), iOwe: sum(iOwe) });
+      }
+      return out;
+    }
+    function netResult(d) {
+      const diff = d.theyOwe - d.iOwe;
+      if (diff === 0) return "you're even";
+      return diff > 0 ? `${d.p.name} owes you ${money(diff)}` : `you owe ${d.p.name} ${money(-diff)}`;
+    }
+    function netCards() {
+      return mutualDebts().map((d) => `
+        <div class="card net-card">
+          <div class="person-head"><span class="name">${avatar(d.p)}You and ${esc(d.p.name)} owe each other 🤝</span></div>
+          <p class="muted" style="margin-top:0.4rem">${esc(d.p.name)} owes you ${money(d.theyOwe)} · You owe ${esc(d.p.name)} ${money(d.iOwe)}</p>
+          <button class="full" onclick="netOut(${d.p.id})">Net it out: ${esc(netResult(d))}</button>
+        </div>`).join("");
+    }
+    async function netOut(otherId) {
+      const d = mutualDebts().find((x) => x.p.id === otherId);
+      if (!d) return;
+      const yes = await Theme.modal({
+        emoji: "🤝",
+        title: "Net it out?",
+        text: `This clears ${money(d.theyOwe)} ${d.p.name} owes you and ${money(d.iOwe)} you owe ${d.p.name}. After that, ${netResult(d)}. No money moves.`,
+        yes: "Net it out",
+        no: "Cancel",
+      });
+      if (!yes) return;
+      try {
+        await api("/charges/net", { method: "POST", body: { actorId: state.meId, otherId } });
+        Theme.celebrate();
+        toast(`Netted out: ${netResult(d)}`);
+        await refresh();
+      } catch (e) { toast(e.message); }
     }
 
     function paidHistory(list, key, verb) {
@@ -399,7 +484,7 @@
           const other = person(c[key]);
           const who = other ? other.name : "Someone";
           const line = verb === "paid you" ? `${esc(who)} paid you` : `You paid ${esc(who)}`;
-          return `<div class="charge"><div class="what">${line}<div class="muted">${esc(c.note || "No description")} · ${shortDate(c.paidAt)}</div></div><span class="amt">${money(c.amountCents)}</span><div class="cbtns"><span class="pill paid">Paid</span></div></div>`;
+          return `<div class="charge"><div class="what">${c.netted ? `${verb === "paid you" ? esc(who) + " owed you" : "You owed " + esc(who)}` : line}<div class="muted">${esc(c.note || "No description")} · ${shortDate(c.paidAt)}</div></div><span class="amt">${money(c.amountCents)}</span><div class="cbtns"><span class="pill paid">${c.netted ? "Netted out" : "Paid"}</span></div></div>`;
         }).join("");
       return `<details class="card"><summary>Paid in the last 60 days (${list.length})</summary>${items}</details>`;
     }
@@ -416,8 +501,11 @@
       if (!confirm("Delete this charge? This can't be undone.")) return;
       await act(id, "cancel");
     }
-    async function claimAll(creditorId) {
-      const open = state.charges.filter((c) => c.debtorId === state.meId && c.creditorId === creditorId && c.status === "open");
+    async function claimAll(creditorId, ids) {
+      const open = state.charges.filter((c) => c.debtorId === state.meId && c.creditorId === creditorId && c.status === "open" &&
+        (!ids || ids.includes(c.id)));
+      if (!open.length) return;
+      delete skipped[creditorId]; // whatever is left starts checked again
       try {
         for (const c of open) await api(`/charges/${c.id}/claim`, { method: "POST", body: { actorId: state.meId } });
         Theme.celebrate();
@@ -428,17 +516,22 @@
 
     function payOnVenmo(event, creditorId) {
       const p = person(creditorId);
-      const unpaid = state.charges.filter((c) => c.debtorId === state.meId && c.creditorId === creditorId && c.status === "open");
-      const notes = unpaid.map((c) => c.note).filter(Boolean).join(", ");
-      Theme.wentToVenmo({ creditorId });
-      Theme.openVenmo(event, p.venmo, sum(unpaid), notes);
+      const picked = pickedFor(creditorId);
+      if (!picked.length) { event.preventDefault(); return toast("Check at least one charge to pay."); }
+      const notes = picked.map((c) => c.note).filter(Boolean).join(", ");
+      Theme.wentToVenmo({ creditorId, ids: picked.map((c) => c.id) });
+      Theme.openVenmo(event, p.venmo, sum(picked), notes);
+    }
+    function claimPicked(creditorId) {
+      claimAll(creditorId, pickedFor(creditorId).map((c) => c.id));
     }
 
     // Back from Venmo? Ask if they sent it.
     Theme.onBackFromVenmo((info) => {
       if (!info.creditorId) return;
       if (!me()) return false; // still loading
-      const open = state.charges.filter((c) => c.debtorId === state.meId && c.creditorId === info.creditorId && c.status === "open");
+      const open = state.charges.filter((c) => c.debtorId === state.meId && c.creditorId === info.creditorId && c.status === "open" &&
+        (!info.ids || info.ids.includes(c.id)));
       if (!open.length) return;
       askDidPay(info.creditorId, open);
     });
@@ -451,7 +544,7 @@
         yes: "Yes, I paid",
         no: "Not yet",
       });
-      if (yes) claimAll(creditorId);
+      if (yes) claimAll(creditorId, open.map((c) => c.id));
     }
 
     // --- New charge ---

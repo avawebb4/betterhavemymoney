@@ -7,6 +7,8 @@ A shared tracker for who owes who among a group of friends.
 - Friends see what they owe, with a "Pay on Venmo" button filled in with the amount.
 - "Remind" opens a short pre-written text with a private pay link (`/p/CODE`). The link opens a pay page with a Venmo button and "I already paid", no passcode needed, and shows as a preview card in Messages.
 - After someone taps a Venmo button and comes back, the app asks "Did you send it?"
+- When you owe someone several charges, checkboxes let you pay just some of them (in the app and on the pay page).
+- When two people owe each other, "Net it out" clears both sides and leaves one charge for the difference.
 - Paying or confirming sets off a little burst of snowflakes, petals, seeds or leaves.
 - Everyone can pick an animal avatar.
 - Holiday surprises on New Year's, Valentine's, St. Patrick's, Earth Day, July 4, Halloween, Thanksgiving and Christmas (preview with `?holiday=halloween`).

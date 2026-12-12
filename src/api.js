@@ -42,6 +42,10 @@ export function initSchema(sql) {
     claimed_at INTEGER,
     paid_at INTEGER
   )`);
+  // Added later: 1 when a charge was cleared by netting out instead of paying.
+  try {
+    sql.exec(`ALTER TABLE charges ADD COLUMN netted INTEGER NOT NULL DEFAULT 0`);
+  } catch {}
 }
 
 // ---------- small helpers ----------
@@ -161,6 +165,7 @@ function chargeRow(c) {
     createdAt: c.created_at,
     claimedAt: c.claimed_at,
     paidAt: c.paid_at,
+    netted: !!c.netted,
   };
 }
 
@@ -315,13 +320,19 @@ export async function handleApi(request, sql) {
   if (method === "POST" && pm) {
     const link = first(sql, "SELECT * FROM pay_links WHERE code = ?", pm[1]);
     if (!link) return fail("This pay link doesn't work anymore.", 404);
-    sql.exec(
-      "UPDATE charges SET status = 'claimed', claimed_at = ? WHERE creditor_id = ? AND debtor_id = ? AND status = 'open'",
-      Date.now(),
+    const { ids } = await readBody(request);
+    const open = rows(
+      sql,
+      "SELECT id FROM charges WHERE creditor_id = ? AND debtor_id = ? AND status = 'open'",
       link.creditor_id,
       link.debtor_id
-    );
-    return json({ ok: true });
+    ).map((r) => r.id);
+    // Mark just the charges they picked (or all of them if none were sent).
+    const chosen = Array.isArray(ids) ? open.filter((id) => ids.map(Number).includes(id)) : open;
+    if (!chosen.length) return fail("Pick at least one charge.");
+    const now = Date.now();
+    for (const id of chosen) sql.exec("UPDATE charges SET status = 'claimed', claimed_at = ? WHERE id = ?", now, id);
+    return json({ ok: true, claimed: chosen.length });
   }
 
   // --- everything below needs the group passcode ---
@@ -425,6 +436,37 @@ export async function handleApi(request, sql) {
       );
     });
     return json({ created: debtorIds.length }, 201);
+  }
+
+  // Net out: when two people owe each other, clear both sides and leave one charge for the difference.
+  if (method === "POST" && path === "/charges/net") {
+    const { actorId, otherId } = await readBody(request);
+    const a = Number(actorId), b = Number(otherId);
+    if (!a || !b || a === b) return fail("Pick who to net out with.");
+    const aOwed = rows(sql, "SELECT * FROM charges WHERE creditor_id = ? AND debtor_id = ? AND status = 'open' ORDER BY created_at", a, b);
+    const bOwed = rows(sql, "SELECT * FROM charges WHERE creditor_id = ? AND debtor_id = ? AND status = 'open' ORDER BY created_at", b, a);
+    if (!aOwed.length || !bOwed.length) return fail("You don't owe each other anything to net out.", 409);
+    const aTotal = aOwed.reduce((t, c) => t + c.amount_cents, 0);
+    const bTotal = bOwed.reduce((t, c) => t + c.amount_cents, 0);
+    const now = Date.now();
+    for (const c of [...aOwed, ...bOwed]) {
+      sql.exec("UPDATE charges SET status = 'paid', paid_at = ?, netted = 1 WHERE id = ?", now, c.id);
+    }
+    const diff = aTotal - bTotal;
+    let left = null;
+    if (diff !== 0) {
+      const creditor = diff > 0 ? a : b;
+      const debtor = diff > 0 ? b : a;
+      const notes = [...new Set([...aOwed, ...bOwed].map((c) => c.note).filter(Boolean))];
+      let note = "Netted out" + (notes.length ? ": " + notes.join(", ") : "");
+      if (note.length > 80) note = note.slice(0, 79) + "…";
+      sql.exec(
+        "INSERT INTO charges (creditor_id, debtor_id, amount_cents, note, status, created_at) VALUES (?, ?, ?, ?, 'open', ?)",
+        creditor, debtor, Math.abs(diff), note, now
+      );
+      left = { creditorId: creditor, debtorId: debtor, amountCents: Math.abs(diff) };
+    }
+    return json({ ok: true, left });
   }
 
   m = path.match(/^\/charges\/(\d+)\/(claim|confirm|reject|cancel)$/);
