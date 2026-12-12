@@ -5,10 +5,13 @@
 const enc = new TextEncoder();
 const MAX_CENTS = 1_000_000; // $10,000 cap per charge, to catch typos
 const SESSION_DAYS = 180;
+const OWNER_SESSION_DAYS = 30;
+const SEASON_CHOICES = ["auto", "winter", "spring", "summer", "fall"];
 
 export function initSchema(sql) {
   sql.exec(`CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`);
   sql.exec(`CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, created_at INTEGER NOT NULL)`);
+  sql.exec(`CREATE TABLE IF NOT EXISTS owner_sessions (token TEXT PRIMARY KEY, created_at INTEGER NOT NULL)`);
   sql.exec(`CREATE TABLE IF NOT EXISTS people (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
@@ -117,20 +120,49 @@ async function readBody(request) {
   }
 }
 
-function newSession(sql) {
+function newSession(sql, table = "sessions") {
   const token = randomHex(24);
-  sql.exec("INSERT INTO sessions (token, created_at) VALUES (?, ?)", token, Date.now());
+  sql.exec(`INSERT INTO ${table} (token, created_at) VALUES (?, ?)`, token, Date.now());
   return token;
 }
 
-function isLoggedIn(sql, request) {
+function bearer(request) {
   const auth = request.headers.get("authorization") || "";
-  const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  return auth.startsWith("Bearer ") ? auth.slice(7) : "";
+}
+
+function isLoggedIn(sql, request) {
+  const token = bearer(request);
   if (!token) return false;
   const row = first(sql, "SELECT created_at FROM sessions WHERE token = ?", token);
   if (!row) return false;
   return Date.now() - row.created_at < SESSION_DAYS * 86400000;
 }
+
+function isOwner(sql, request) {
+  const token = bearer(request);
+  if (!token) return false;
+  const row = first(sql, "SELECT created_at FROM owner_sessions WHERE token = ?", token);
+  if (!row) return false;
+  return Date.now() - row.created_at < OWNER_SESSION_DAYS * 86400000;
+}
+
+async function checkSecret(sql, value, hashKey, saltKey) {
+  const hash = getMeta(sql, hashKey);
+  if (hash === null) return false;
+  const attempt = await hashPasscode(String(value ?? ""), getMeta(sql, saltKey));
+  return sameString(attempt, hash);
+}
+
+async function setSecret(sql, value, hashKey, saltKey) {
+  const salt = randomHex(16);
+  setMeta(sql, saltKey, salt);
+  setMeta(sql, hashKey, await hashPasscode(value, salt));
+}
+
+const goodPasscode = (v) => typeof v === "string" && v.length >= 6 && v.length <= 100;
+const goodOwnerPassword = (v) => typeof v === "string" && v.length >= 8 && v.length <= 100;
+const currentSeason = (sql) => getMeta(sql, "season") || "auto";
 
 // Simple brake on passcode guessing: at most 20 wrong tries per 10 minutes.
 function tooManyFailures(sql) {
@@ -158,28 +190,63 @@ export async function handleApi(request, sql) {
 
   // --- no passcode needed for these ---
   if (method === "GET" && path === "/status") {
-    return json({ setup: getMeta(sql, "pass_hash") !== null });
+    return json({
+      setup: getMeta(sql, "pass_hash") !== null,
+      ownerSet: getMeta(sql, "owner_hash") !== null,
+      season: currentSeason(sql),
+    });
   }
 
   if (method === "POST" && path === "/setup") {
     if (getMeta(sql, "pass_hash") !== null) return fail("This group already has a passcode.", 409);
-    const { passcode } = await readBody(request);
-    if (typeof passcode !== "string" || passcode.length < 6 || passcode.length > 100) {
-      return fail("Pick a passcode with at least 6 characters.");
-    }
-    const salt = randomHex(16);
-    setMeta(sql, "pass_salt", salt);
-    setMeta(sql, "pass_hash", await hashPasscode(passcode, salt));
+    const { passcode, ownerPassword } = await readBody(request);
+    if (!goodPasscode(passcode)) return fail("Pick a group passcode with at least 6 characters.");
+    if (!goodOwnerPassword(ownerPassword)) return fail("Pick an owner password with at least 8 characters.");
+    if (ownerPassword === passcode) return fail("Your owner password should be different from the group passcode.");
+    await setSecret(sql, passcode, "pass_hash", "pass_salt");
+    await setSecret(sql, ownerPassword, "owner_hash", "owner_salt");
     return json({ token: newSession(sql) });
   }
 
+  // For a group set up before owner passwords existed: someone with the group
+  // passcode can claim the owner role once.
+  if (method === "POST" && path === "/owner/claim") {
+    if (getMeta(sql, "pass_hash") === null) return fail("Set up the group first.", 409);
+    if (getMeta(sql, "owner_hash") !== null) return fail("This group already has an owner.", 409);
+    if (tooManyFailures(sql)) return fail("Too many wrong tries. Wait 10 minutes and try again.", 429);
+    const { passcode, ownerPassword } = await readBody(request);
+    if (!(await checkSecret(sql, passcode, "pass_hash", "pass_salt"))) {
+      recordFailure(sql);
+      return fail("That group passcode isn't right.", 401);
+    }
+    if (!goodOwnerPassword(ownerPassword)) return fail("Pick an owner password with at least 8 characters.");
+    if (ownerPassword === passcode) return fail("Your owner password should be different from the group passcode.");
+    await setSecret(sql, ownerPassword, "owner_hash", "owner_salt");
+    return json({ ownerToken: newSession(sql, "owner_sessions") });
+  }
+
+  if (method === "POST" && path === "/owner/login") {
+    if (getMeta(sql, "owner_hash") === null) return fail("No owner password is set yet.", 409);
+    if (tooManyFailures(sql)) return fail("Too many wrong tries. Wait 10 minutes and try again.", 429);
+    const { password } = await readBody(request);
+    if (!(await checkSecret(sql, password, "owner_hash", "owner_salt"))) {
+      recordFailure(sql);
+      return fail("That owner password isn't right.", 401);
+    }
+    return json({ ownerToken: newSession(sql, "owner_sessions") });
+  }
+
+  // --- owner-only ---
+  if (path.startsWith("/owner/")) {
+    if (!isOwner(sql, request)) return fail("Please log in as the owner.", 401);
+    return handleOwner(request, sql, method, path);
+  }
+
   if (method === "POST" && path === "/login") {
-    const hash = getMeta(sql, "pass_hash");
-    if (hash === null) return fail("The group isn't set up yet.", 409);
+    if (getMeta(sql, "pass_hash") === null) return fail("The group isn't set up yet.", 409);
     if (tooManyFailures(sql)) return fail("Too many wrong tries. Wait 10 minutes and try again.", 429);
     const { passcode } = await readBody(request);
-    const attempt = await hashPasscode(String(passcode ?? ""), getMeta(sql, "pass_salt"));
-    if (!sameString(attempt, hash)) {
+    if (!(await checkSecret(sql, passcode, "pass_hash", "pass_salt"))) {
       recordFailure(sql);
       return fail("That passcode isn't right.", 401);
     }
@@ -198,7 +265,7 @@ export async function handleApi(request, sql) {
        ORDER BY created_at DESC`,
       Date.now() - 60 * 86400000 // keep 60 days of paid history
     ).map(chargeRow);
-    return json({ people, charges });
+    return json({ people, charges, season: currentSeason(sql) });
   }
 
   if (method === "POST" && path === "/people") {
@@ -310,6 +377,87 @@ export async function handleApi(request, sql) {
       if (charge.status === "paid") return fail("Paid charges can't be deleted.", 409);
       sql.exec("DELETE FROM charges WHERE id = ?", id);
     }
+    return json({ ok: true });
+  }
+
+  return fail("Not found.", 404);
+}
+
+// ---------- owner page ----------
+
+async function handleOwner(request, sql, method, path) {
+  if (method === "GET" && path === "/owner/state") {
+    const people = rows(sql, "SELECT * FROM people ORDER BY name COLLATE NOCASE").map(personRow);
+    const charges = rows(sql, "SELECT * FROM charges WHERE status != 'paid' ORDER BY created_at DESC").map(chargeRow);
+    const paidCount = first(sql, "SELECT COUNT(*) AS n FROM charges WHERE status = 'paid'").n;
+    const devices = first(sql, "SELECT COUNT(*) AS n FROM sessions").n;
+    return json({ people, charges, season: currentSeason(sql), paidCount, devices });
+  }
+
+  if (method === "POST" && path === "/owner/season") {
+    const { season } = await readBody(request);
+    if (!SEASON_CHOICES.includes(season)) return fail("Pick a season.");
+    setMeta(sql, "season", season);
+    return json({ season });
+  }
+
+  if (method === "POST" && path === "/owner/passcode") {
+    const { passcode, signOutEveryone } = await readBody(request);
+    if (!goodPasscode(passcode)) return fail("Pick a group passcode with at least 6 characters.");
+    if (await checkSecret(sql, passcode, "owner_hash", "owner_salt")) {
+      return fail("The group passcode should be different from your owner password.");
+    }
+    await setSecret(sql, passcode, "pass_hash", "pass_salt");
+    if (signOutEveryone) sql.exec("DELETE FROM sessions");
+    return json({ ok: true });
+  }
+
+  if (method === "POST" && path === "/owner/password") {
+    const { password } = await readBody(request);
+    if (!goodOwnerPassword(password)) return fail("Pick an owner password with at least 8 characters.");
+    if (await checkSecret(sql, password, "pass_hash", "pass_salt")) {
+      return fail("Your owner password should be different from the group passcode.");
+    }
+    await setSecret(sql, password, "owner_hash", "owner_salt");
+    sql.exec("DELETE FROM owner_sessions WHERE token != ?", bearer(request));
+    return json({ ok: true });
+  }
+
+  if (method === "POST" && path === "/owner/sign-out-everyone") {
+    sql.exec("DELETE FROM sessions");
+    return json({ ok: true });
+  }
+
+  let m = path.match(/^\/owner\/people\/(\d+)$/);
+  if (m && method === "PUT") {
+    const id = Number(m[1]);
+    const existing = first(sql, "SELECT * FROM people WHERE id = ?", id);
+    if (!existing) return fail("That person isn't in the group.", 404);
+    const body = await readBody(request);
+    const name = cleanName(body.name);
+    const venmo = cleanVenmo(body.venmo);
+    const phone = cleanPhone(body.phone);
+    if (!name) return fail("Enter a name (up to 40 characters).");
+    if (venmo === null) return fail("Venmo usernames can only have letters, numbers, - and _.");
+    if (phone === null) return fail("That phone number doesn't look right.");
+    if (first(sql, "SELECT id FROM people WHERE name = ? COLLATE NOCASE AND id != ?", name, id)) {
+      return fail(`${name} is already in the group.`, 409);
+    }
+    sql.exec("UPDATE people SET name = ?, venmo = ?, phone = ? WHERE id = ?", name, venmo, phone, id);
+    return json({ ok: true });
+  }
+  if (m && method === "DELETE") {
+    // Removes the person and any unpaid charges to or from them. Paid history stays.
+    const id = Number(m[1]);
+    if (!first(sql, "SELECT id FROM people WHERE id = ?", id)) return fail("That person isn't in the group.", 404);
+    sql.exec("DELETE FROM charges WHERE (creditor_id = ? OR debtor_id = ?) AND status != 'paid'", id, id);
+    sql.exec("DELETE FROM people WHERE id = ?", id);
+    return json({ ok: true });
+  }
+
+  m = path.match(/^\/owner\/charges\/(\d+)$/);
+  if (m && method === "DELETE") {
+    sql.exec("DELETE FROM charges WHERE id = ?", Number(m[1]));
     return json({ ok: true });
   }
 

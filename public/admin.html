@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Owner settings · Better Have My Money</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" id="favicon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .seasons { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 0.5rem; margin-top: 0.5rem; }
+    .season-opt input { display: none; }
+    .season-opt span {
+      display: block; text-align: center; padding: 0.7rem 0.5rem; border-radius: 16px;
+      border: 1.5px solid var(--line); background: #fff; cursor: pointer; font-weight: 700; color: var(--moss);
+    }
+    .season-opt span b { display: block; font-size: 1.5rem; line-height: 1.3; }
+    .season-opt span small { display: block; font-weight: 600; color: var(--muted); font-size: 0.75rem; }
+    .season-opt input:checked + span { background: var(--sage); border-color: var(--sage); color: #fff; }
+    .season-opt input:checked + span small { color: #fff; opacity: 0.85; }
+    .admin-row { padding: 0.65rem 0; border-top: 1.5px dashed var(--line); }
+    .admin-row:first-of-type { border-top: none; }
+    .admin-row .top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+    .admin-row .top > span:first-child { display: inline-flex; align-items: center; gap: 0.5rem; }
+    .edit-box { margin-top: 0.5rem; padding: 0.25rem 0.9rem 0.9rem; background: var(--sage-soft); border-radius: 14px; }
+    .stats { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    .stat { flex: 1; min-width: 7rem; background: var(--sage-soft); border-radius: 16px; padding: 0.6rem 0.8rem; color: var(--moss); }
+    .stat b { display: block; font-family: "Fredoka", "Nunito", ui-rounded, sans-serif; font-size: 1.4rem; }
+    .check { display: flex; gap: 0.5rem; align-items: center; font-weight: 600; margin-top: 0.6rem; color: var(--ink); }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="logo-bg" cx="20" cy="20" r="19"/><path class="stem" d="M20 31V18" stroke-width="2.6" stroke-linecap="round"/><path class="leaf1" d="M20 20c0-6 4-9 10-9 0 6-4 9-10 9z"/><path class="leaf2" d="M20 23c0-5-3.5-8-9-8 0 5 3.5 8 9 8z"/><text class="logo-text" x="20" y="35.5" text-anchor="middle" font-size="7" font-weight="800" font-family="system-ui">$</text></svg>Better Have My Money</a>
+    <div id="who"><a class="link small" href="/">← App</a></div>
+  </header>
+
+  <main id="app"><p class="empty">Loading…</p></main>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <footer id="footer"></footer>
+
+  <script src="/theme.js"></script>
+  <script>
+    const store = {
+      get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+      set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+      del(k) { try { localStorage.removeItem(k); } catch {} },
+    };
+    const app = document.getElementById("app");
+    const state = { token: store.get("bhmm_owner"), people: [], charges: [], season: "auto", paidCount: 0, devices: 0, editing: null };
+
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const money = (cents) => "$" + (cents / 100).toFixed(2);
+    const person = (id) => state.people.find((p) => p.id === id);
+    const nameOf = (id) => (person(id) ? person(id).name : "Someone who left");
+    const avatarColors = ["#7aa874", "#d97757", "#6fb3e0", "#c9a227", "#a98bc9", "#5c9e93", "#e48aa0"];
+    const avatar = (p) => `<span class="avatar" style="background:${avatarColors[(p.id || 0) % avatarColors.length]}">${esc((p.name || "?").trim().charAt(0).toUpperCase())}</span>`;
+    const SEASON_INFO = {
+      winter: ["❄️", "Winter", "Snow + animals"],
+      spring: ["🌸", "Spring", "Falling blossoms"],
+      summer: ["🌻", "Summer", "Dandelion seeds"],
+      fall: ["🍂", "Fall", "Falling leaves"],
+    };
+
+    function toast(text) {
+      const t = document.getElementById("toast");
+      t.textContent = text; t.classList.add("show");
+      clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove("show"), 2600);
+    }
+    function setMessage(el, text, kind = "error") { el.textContent = text; el.className = "msg " + kind; }
+
+    async function api(path, options = {}) {
+      const res = await fetch("/api" + path, {
+        method: options.method || "GET",
+        headers: { "content-type": "application/json", ...(state.token ? { authorization: "Bearer " + state.token } : {}) },
+        body: options.body ? JSON.stringify(options.body) : undefined,
+      });
+      let data = {};
+      try { data = await res.json(); } catch {}
+      if (res.status === 401 && state.token && !path.endsWith("/login")) {
+        state.token = null; store.del("bhmm_owner"); start();
+      }
+      if (!res.ok) throw new Error(data.error || "Something went wrong. Try again.");
+      return data;
+    }
+
+    async function start() {
+      try {
+        if (state.token) { await load(); return render(); }
+        const status = await api("/status");
+        if (!status.setup) return renderNotSetUp();
+        return status.ownerSet ? renderLogin() : renderClaim();
+      } catch (e) {
+        app.innerHTML = `<div class="card center"><p>${esc(e.message)}</p><button class="full" onclick="start()">Try again</button></div>`;
+      }
+    }
+
+    async function load() {
+      const d = await api("/owner/state");
+      Object.assign(state, d);
+      Theme.useChoice(d.season);
+    }
+
+    function renderNotSetUp() {
+      app.innerHTML = `<div class="card center"><div class="hello"><span class="art">${Theme.e.setup}</span><h1>No group yet</h1></div>
+        <p class="muted">Set up the group on the main page first. You'll pick your owner password there.</p>
+        <a class="button full" href="/">Go to the app</a></div>`;
+    }
+
+    function renderLogin() {
+      app.innerHTML = `
+        <div class="card">
+          <div class="hello"><span class="art">🔑</span><h1>Owner settings</h1></div>
+          <p class="muted center">Only the group owner can open this page.</p>
+          <form id="f">
+            <label for="pw">Owner password</label>
+            <input id="pw" type="password" autocomplete="current-password" required>
+            <button class="full" type="submit">Unlock</button>
+            <p id="m" class="msg"></p>
+          </form>
+        </div>`;
+      document.getElementById("pw").focus();
+      document.getElementById("f").onsubmit = async (e) => {
+        e.preventDefault();
+        const btn = e.target.querySelector("button"); btn.disabled = true;
+        try {
+          const { ownerToken } = await api("/owner/login", { method: "POST", body: { password: document.getElementById("pw").value } });
+          state.token = ownerToken; store.set("bhmm_owner", ownerToken); start();
+        } catch (err) { setMessage(document.getElementById("m"), err.message); btn.disabled = false; }
+      };
+    }
+
+    function renderClaim() {
+      app.innerHTML = `
+        <div class="card">
+          <div class="hello"><span class="art">🔑</span><h1>Claim owner settings</h1></div>
+          <p class="muted center">Nobody is the owner yet. Enter the group passcode and pick an owner password only you know.</p>
+          <form id="f">
+            <label for="gp">Group passcode</label>
+            <input id="gp" type="password" autocomplete="current-password" required>
+            <label for="pw">New owner password <span class="muted">(at least 8 characters)</span></label>
+            <input id="pw" type="password" autocomplete="new-password" required minlength="8">
+            <button class="full" type="submit">Become the owner</button>
+            <p id="m" class="msg"></p>
+          </form>
+        </div>`;
+      document.getElementById("f").onsubmit = async (e) => {
+        e.preventDefault();
+        const btn = e.target.querySelector("button"); btn.disabled = true;
+        try {
+          const { ownerToken } = await api("/owner/claim", { method: "POST", body: {
+            passcode: document.getElementById("gp").value, ownerPassword: document.getElementById("pw").value } });
+          state.token = ownerToken; store.set("bhmm_owner", ownerToken); start();
+        } catch (err) { setMessage(document.getElementById("m"), err.message); btn.disabled = false; }
+      };
+    }
+
+    // ---------- the owner dashboard ----------
+    function render() {
+      const autoNow = SEASON_INFO[Theme.byDate()][1];
+      const seasonOpts = [["auto", "📅", "Automatic", `Now: ${autoNow}`], ...Object.entries(SEASON_INFO).map(([k, v]) => [k, ...v])]
+        .map(([key, emoji, label, sub]) => `
+          <label class="season-opt" style="margin:0"><input type="radio" name="season" value="${key}" ${state.season === key ? "checked" : ""}>
+            <span><b>${emoji}</b>${label}<small>${sub}</small></span></label>`).join("");
+
+      const people = state.people.map((p) => `
+        <div class="admin-row">
+          <div class="top">
+            <span>${avatar(p)}<b>${esc(p.name)}</b></span>
+            <span>
+              <button class="small secondary" onclick="editPerson(${p.id})">Edit</button>
+              <button class="danger" onclick="removePerson(${p.id})">Remove</button>
+            </span>
+          </div>
+          <div class="muted">${p.venmo ? "@" + esc(p.venmo) : "no Venmo"} · ${p.phone ? esc(p.phone) : "no phone"}</div>
+          ${state.editing === p.id ? `
+            <div class="edit-box">
+              <label for="e-name">Name</label><input id="e-name" type="text" maxlength="40" value="${esc(p.name)}">
+              <label for="e-venmo">Venmo</label><input id="e-venmo" type="text" maxlength="31" value="${esc(p.venmo)}" autocapitalize="off">
+              <label for="e-phone">Phone</label><input id="e-phone" type="tel" maxlength="20" value="${esc(p.phone)}">
+              <div class="actions"><button class="small" onclick="savePerson(${p.id})">Save</button><button class="small secondary" onclick="editPerson(null)">Cancel</button></div>
+              <p id="em" class="msg"></p>
+            </div>` : ""}
+        </div>`).join("") || `<p class="muted">Nobody has joined yet.</p>`;
+
+      const charges = state.charges.map((c) => `
+        <div class="admin-row">
+          <div class="top">
+            <span><b>${esc(nameOf(c.debtorId))}</b>&nbsp;owes ${esc(nameOf(c.creditorId))}</span>
+            <span><b>${money(c.amountCents)}</b> <button class="danger" onclick="deleteCharge(${c.id})">Delete</button></span>
+          </div>
+          <div class="muted">${esc(c.note || "No description")} · ${new Date(c.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}${c.status === "claimed" ? " · says paid" : ""}</div>
+        </div>`).join("") || `<p class="muted">No unpaid charges. ${Theme.e.noneOwed}</p>`;
+
+      const unpaidTotal = state.charges.reduce((t, c) => t + c.amountCents, 0);
+
+      app.innerHTML = `
+        <h1 style="margin-bottom:1rem">Owner settings ${Theme.e.icon}</h1>
+
+        <div class="card">
+          <div class="stats">
+            <div class="stat"><b>${state.people.length}</b>people</div>
+            <div class="stat"><b>${money(unpaidTotal)}</b>unpaid</div>
+            <div class="stat"><b>${state.devices}</b>devices signed in</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Season</h2>
+          <p class="muted">Tap one to preview it. Save to change it for everyone.</p>
+          <div class="seasons">${seasonOpts}</div>
+          <button class="full" id="saveSeason">Save season</button>
+        </div>
+
+        <div class="card">
+          <h2>People</h2>
+          ${people}
+          <p class="muted" style="margin-top:0.5rem">Removing someone also deletes their unpaid charges. Paid history stays.</p>
+        </div>
+
+        <div class="card">
+          <h2>Unpaid charges</h2>
+          ${charges}
+        </div>
+
+        <div class="card">
+          <h2>Group passcode</h2>
+          <p class="muted">Change the passcode everyone uses to get in.</p>
+          <label for="np">New group passcode</label>
+          <input id="np" type="password" autocomplete="new-password" minlength="6">
+          <label class="check"><input type="checkbox" id="signout"> Sign everyone out so they need the new passcode</label>
+          <button class="full" id="savePass">Change passcode</button>
+          <p id="pm" class="msg"></p>
+        </div>
+
+        <div class="card">
+          <h2>Owner password</h2>
+          <label for="nop">New owner password</label>
+          <input id="nop" type="password" autocomplete="new-password" minlength="8">
+          <button class="full secondary" id="saveOwner">Change owner password</button>
+          <p id="om" class="msg"></p>
+        </div>
+
+        <div class="card">
+          <h2>Devices</h2>
+          <p class="muted">Signs out every phone and laptop using the app. Everyone will need the group passcode again.</p>
+          <button class="full secondary" id="kick">Sign everyone out</button>
+        </div>
+
+        <p class="center"><button class="link small" onclick="ownerLogOut()">Lock owner settings on this device</button></p>`;
+
+      app.querySelectorAll("input[name=season]").forEach((r) => r.addEventListener("change", () => {
+        Theme.show(r.value === "auto" ? Theme.byDate() : r.value);
+      }));
+      document.getElementById("saveSeason").onclick = async () => {
+        const season = app.querySelector("input[name=season]:checked").value;
+        try {
+          await api("/owner/season", { method: "POST", body: { season } });
+          state.season = season; Theme.useChoice(season); render();
+          toast(season === "auto" ? "Season follows the calendar" : `Season set to ${SEASON_INFO[season][1]}`);
+        } catch (e) { toast(e.message); }
+      };
+      document.getElementById("savePass").onclick = async () => {
+        const m = document.getElementById("pm");
+        try {
+          await api("/owner/passcode", { method: "POST", body: { passcode: document.getElementById("np").value, signOutEveryone: document.getElementById("signout").checked } });
+          document.getElementById("np").value = "";
+          setMessage(m, "Passcode changed. Share the new one with the group.", "ok");
+          await load();
+        } catch (e) { setMessage(m, e.message); }
+      };
+      document.getElementById("saveOwner").onclick = async () => {
+        const m = document.getElementById("om");
+        try {
+          await api("/owner/password", { method: "POST", body: { password: document.getElementById("nop").value } });
+          document.getElementById("nop").value = "";
+          setMessage(m, "Owner password changed.", "ok");
+        } catch (e) { setMessage(m, e.message); }
+      };
+      document.getElementById("kick").onclick = async () => {
+        if (!confirm("Sign everyone out of the app?")) return;
+        try { await api("/owner/sign-out-everyone", { method: "POST" }); await load(); render(); toast("Everyone is signed out"); }
+        catch (e) { toast(e.message); }
+      };
+    }
+
+    function editPerson(id) { state.editing = id; render(); }
+    async function savePerson(id) {
+      try {
+        await api(`/owner/people/${id}`, { method: "PUT", body: {
+          name: document.getElementById("e-name").value,
+          venmo: document.getElementById("e-venmo").value,
+          phone: document.getElementById("e-phone").value } });
+        state.editing = null; await load(); render(); toast("Saved");
+      } catch (e) { setMessage(document.getElementById("em"), e.message); }
+    }
+    async function removePerson(id) {
+      const p = person(id);
+      if (!confirm(`Remove ${p.name} from the group? Their unpaid charges will be deleted too.`)) return;
+      try { await api(`/owner/people/${id}`, { method: "DELETE" }); await load(); render(); toast(`${p.name} was removed`); }
+      catch (e) { toast(e.message); }
+    }
+    async function deleteCharge(id) {
+      if (!confirm("Delete this charge?")) return;
+      try { await api(`/owner/charges/${id}`, { method: "DELETE" }); await load(); render(); toast("Charge deleted"); }
+      catch (e) { toast(e.message); }
+    }
+    function ownerLogOut() { state.token = null; store.del("bhmm_owner"); start(); }
+
+    start();
+  </script>
+</body>
+</html>

@@ -7,242 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="icon" id="favicon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    /* Spring is the base look; the other seasons swap these colors. */
-    :root, [data-season=spring] {
-      --cream: #fbf6ec; --card: #fffdf8; --line: #ece4d3;
-      --sage: #7aa874; --sage-dark: #5c8a57; --sage-soft: #e6f0df; --moss: #3f5a3c;
-      --ink: #3b3a33; --muted: #8a8574;
-      --clay: #d9768c; --clay-soft: #fdecef; --clay-ink: #8f3d52;
-      --sky: #6fb3e0; --sky-dark: #4f98c9;
-      --blob1: #eef5e6; --blob2: #fde6ec; --blob3: #f6efd9;
-      --hill1: #8fb784; --hill2: #7aa874; --dot: #ffffff; --dot-center: #f6c96b; --ground-text: #f4f8ef;
-      --pick: "🌷 "; --more: "🌸 ";
-    }
-    [data-season=summer] {
-      --cream: #fdf8e8; --card: #fffef8; --line: #efe5c4;
-      --sage: #4fa36b; --sage-dark: #3a8454; --sage-soft: #e0f2e2; --moss: #2f5a3b;
-      --clay: #e8834f; --clay-soft: #fff0e3; --clay-ink: #9a4a1f;
-      --blob1: #fff1bf; --blob2: #dff1fb; --blob3: #e4f4dc;
-      --hill1: #6fbf73; --hill2: #4fa36b; --dot: #ffd84d; --dot-center: #e8834f; --ground-text: #f2fbef;
-      --pick: "🌻 "; --more: "☀️ ";
-    }
-    [data-season=fall] {
-      --cream: #fbf3e6; --card: #fffaf2; --line: #eedcc4;
-      --sage: #c47a3d; --sage-dark: #a3612b; --sage-soft: #f8e6d2; --moss: #6b3f22;
-      --ink: #3d342c; --muted: #92806e;
-      --clay: #a5463a; --clay-soft: #f8e1dc; --clay-ink: #7a2e25;
-      --blob1: #fbe3c8; --blob2: #f5d9cf; --blob3: #efe4c6;
-      --hill1: #c98f4e; --hill2: #b06a3b; --dot: #e8b04a; --dot-center: #a5463a; --ground-text: #fff6ea;
-      --pick: "🍁 "; --more: "🍂 ";
-    }
-    [data-season=winter] {
-      --cream: #f3f6f8; --card: #fdfeff; --line: #dce5ea;
-      --sage: #5f93a6; --sage-dark: #47788b; --sage-soft: #e1eef3; --moss: #2f4f5c;
-      --ink: #2f3a40; --muted: #7d8b93;
-      --clay: #b5577a; --clay-soft: #f7e6ee; --clay-ink: #7f304f;
-      --blob1: #e3eef5; --blob2: #ece6f5; --blob3: #e9f2f0;
-      --hill1: #ffffff; --hill2: #d7e6ee; --dot: #c6dbe6; --dot-center: #ffffff; --ground-text: #5f7f8e;
-      --pick: "❄️ "; --more: "⛄ ";
-    }
-
-    body {
-      font-family: "Nunito", ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
-      color: var(--ink);
-      background:
-        radial-gradient(circle at 8% 12%, var(--blob1) 0, transparent 28%),
-        radial-gradient(circle at 92% 30%, var(--blob2) 0, transparent 25%),
-        radial-gradient(circle at 15% 85%, var(--blob3) 0, transparent 30%),
-        var(--cream);
-      background-attachment: fixed;
-      line-height: 1.5;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-
-    header {
-      padding: 0.9rem 1.25rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      max-width: 40rem;
-      width: 100%;
-      margin: 0 auto;
-    }
-    header .brand {
-      display: inline-flex; align-items: center; gap: 0.45rem;
-      font-family: "Fredoka", "Nunito", ui-rounded, system-ui, sans-serif;
-      font-weight: 600; font-size: 1.15rem; color: var(--moss); text-decoration: none;
-    }
-    header .brand svg { width: 30px; height: 30px; flex: none; }
-    #who { font-size: 0.9rem; color: var(--muted); text-align: right; }
-    #who b { color: var(--moss); }
-    #who button { margin-left: 0.4rem; }
-
-    main { flex: 1; width: 100%; max-width: 40rem; margin: 0 auto; padding: 0.5rem 1.25rem 3rem; }
-
-    h1, h2 { font-family: "Fredoka", "Nunito", ui-rounded, system-ui, sans-serif; color: var(--moss); font-weight: 600; }
-    h1 { font-size: 1.7rem; line-height: 1.2; margin-bottom: 0.4rem; }
-    h2 { font-size: 1.2rem; margin-bottom: 0.75rem; }
-    .muted { color: var(--muted); font-size: 0.92rem; }
-    .center { text-align: center; }
-
-    .card {
-      background: var(--card);
-      border: 1.5px solid var(--line);
-      border-radius: 22px;
-      padding: 1.1rem 1.2rem;
-      margin-bottom: 1rem;
-      box-shadow: 0 6px 18px -12px rgba(92, 118, 76, 0.35);
-    }
-
-    label { display: block; font-weight: 700; font-size: 0.92rem; margin: 0.85rem 0 0.3rem; color: var(--moss); }
-    label .muted { font-weight: 500; }
-    input[type=text], input[type=password], input[type=tel], input[type=number] {
-      width: 100%;
-      padding: 0.7rem 0.9rem;
-      font: inherit;
-      border: 1.5px solid var(--line);
-      border-radius: 14px;
-      background: #fff;
-      color: var(--ink);
-    }
-    input:focus { outline: none; border-color: var(--sage); box-shadow: 0 0 0 4px var(--sage-soft); }
-    input[type=radio], input[type=checkbox] { accent-color: var(--sage-dark); width: 1.05rem; height: 1.05rem; }
-
-    button, .button {
-      display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;
-      padding: 0.65rem 1.2rem;
-      font: inherit; font-weight: 700;
-      border: none; border-radius: 999px;
-      background: var(--sage); color: #fff;
-      text-decoration: none; cursor: pointer; white-space: nowrap;
-      box-shadow: 0 3px 0 var(--sage-dark);
-      transition: transform 0.08s, box-shadow 0.08s, background 0.15s;
-    }
-    button:hover, .button:hover { background: var(--sage-dark); }
-    button:active, .button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--sage-dark); }
-    button:disabled { opacity: 0.6; cursor: default; }
-    .secondary { background: var(--sage-soft); color: var(--moss); box-shadow: 0 3px 0 var(--line); }
-    .secondary:hover { filter: brightness(0.96); }
-    .small { padding: 0.4rem 0.85rem; font-size: 0.85rem; }
-    .link, .danger { box-shadow: none !important; }
-    .link { background: none; color: var(--sage-dark); padding: 0; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-    .link:hover { background: none; color: var(--moss); }
-    .danger { background: none; color: var(--clay); padding: 0.4rem 0.5rem; font-size: 0.85rem; }
-    .danger:hover { background: var(--clay-soft); }
-    .venmo { background: var(--sky); box-shadow: 0 3px 0 var(--sky-dark); }
-    .venmo:hover { background: var(--sky-dark); }
-    .full { width: 100%; margin-top: 1.1rem; }
-
-    .tabs {
-      display: flex; gap: 0.25rem; margin-bottom: 1.25rem;
-      background: var(--card); border: 1.5px solid var(--line); border-radius: 999px; padding: 0.3rem;
-    }
-    .tabs button {
-      background: transparent; color: var(--muted); box-shadow: none;
-      flex: 1 1 0; min-width: 0; padding: 0.55rem 0.25rem; font-size: 0.85rem;
-      white-space: normal; line-height: 1.15;
-    }
-    .tabs button:hover { background: var(--sage-soft); color: var(--moss); }
-    .tabs button.active { background: var(--sage); color: #fff; box-shadow: 0 2px 0 var(--sage-dark); }
-    .badge {
-      background: var(--clay); color: #fff; border-radius: 999px;
-      font-size: 0.7rem; padding: 0 0.4rem; min-width: 1.1rem; line-height: 1.1rem;
-    }
-
-    .summary {
-      display: flex; align-items: center; gap: 0.7rem;
-      background: var(--sage-soft); border-radius: 18px; padding: 0.75rem 1rem; margin-bottom: 1rem; color: var(--moss);
-    }
-    .summary.owe { background: var(--clay-soft); color: var(--clay-ink); }
-    .summary .big { font-family: "Fredoka", "Nunito", ui-rounded, sans-serif; font-size: 1.5rem; font-weight: 600; margin-left: auto; }
-    .summary .emoji { font-size: 1.5rem; }
-
-    .person-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
-    .person-head .name { font-weight: 800; font-size: 1.05rem; display: inline-flex; align-items: center; gap: 0.5rem; }
-    .avatar {
-      width: 2rem; height: 2rem; border-radius: 50%; display: inline-grid; place-items: center;
-      font-size: 0.9rem; font-weight: 800; color: #fff; background: var(--sage);
-    }
-    .total { font-family: "Fredoka", "Nunito", ui-rounded, sans-serif; font-weight: 600; font-size: 1.25rem; color: var(--sage-dark); }
-    .owe .total { color: var(--clay); }
-    .actions { display: flex; gap: 0.45rem; flex-wrap: wrap; margin-top: 0.75rem; align-items: center; }
-
-    .charge {
-      display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;
-      padding: 0.65rem 0; border-top: 1.5px dashed var(--line); flex-wrap: wrap;
-    }
-    .charge:first-of-type { margin-top: 0.7rem; }
-    .charge .what { flex: 1; min-width: 9rem; }
-    .charge .amt { font-weight: 800; }
-    .cbtns { flex-basis: 100%; display: flex; gap: 0.45rem; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
-    .cbtns:empty { display: none; }
-    .pill { font-size: 0.75rem; font-weight: 700; border-radius: 999px; padding: 0.15rem 0.6rem; }
-    .pill.waiting { background: #fff3d6; color: #a06b00; }
-    .pill.paid { background: var(--sage-soft); color: var(--sage-dark); }
-
-    .chips { display: flex; flex-wrap: wrap; gap: 0.45rem; }
-    .chip input { display: none; }
-    .chip span {
-      display: inline-block; padding: 0.45rem 0.95rem; border-radius: 999px;
-      border: 1.5px solid var(--line); background: #fff; cursor: pointer; font-size: 0.95rem; font-weight: 700; color: var(--moss);
-      transition: background 0.15s;
-    }
-    .chip span:hover { background: var(--sage-soft); }
-    .chip input:checked + span { background: var(--sage); border-color: var(--sage); color: #fff; }
-    .chip input:checked + span::before { content: var(--pick); }
-
-    .radio { display: flex; gap: 0.5rem; align-items: center; font-weight: 600; margin: 0.4rem 0; color: var(--ink); }
-    .preview { margin-top: 0.9rem; padding: 0.7rem 0.95rem; background: var(--sage-soft); border-radius: 14px; font-size: 0.95rem; color: var(--moss); }
-
-    .people-list .row { display: flex; justify-content: space-between; align-items: center; padding: 0.55rem 0; border-top: 1.5px dashed var(--line); gap: 0.5rem; }
-    .people-list .row:first-of-type { border-top: none; }
-    .people-list .row > span:first-child { display: inline-flex; align-items: center; gap: 0.5rem; }
-
-    .empty { text-align: center; color: var(--muted); padding: 1.6rem 0.75rem; }
-    .empty .art { font-size: 2.6rem; display: block; margin-bottom: 0.4rem; }
-    .msg { margin-top: 0.75rem; font-size: 0.9rem; }
-    .msg.error { color: var(--clay); }
-    .msg.ok { color: var(--sage-dark); }
-
-    .hello { text-align: center; padding-top: 1.4rem; }
-    .hello .art { font-size: 2.8rem; display: block; margin-bottom: 0.3rem; }
-
-    #toast {
-      position: fixed; left: 50%; bottom: 1.25rem; transform: translateX(-50%);
-      background: var(--moss); color: #fff; padding: 0.65rem 1.1rem; border-radius: 999px;
-      font-size: 0.92rem; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity 0.2s; max-width: 90vw;
-    }
-    #toast.show { opacity: 1; }
-
-    details summary { cursor: pointer; color: var(--moss); font-weight: 700; list-style: none; }
-    details summary::before { content: var(--more); }
-    details[open] summary { margin-bottom: 0.3rem; }
-
-    footer { position: relative; text-align: center; font-size: 0.88rem; color: var(--ground-text); margin-top: 2rem; }
-    footer svg { display: block; width: 100%; height: 48px; }
-    footer .ground { background: var(--hill1); padding: 0.4rem 1rem 1.1rem; margin-top: -1px; }
-    [data-season=winter] footer .ground { border-top: none; box-shadow: inset 0 10px 14px -12px #b9ccd6; }
-    .h1 { fill: var(--hill1); } .h2 { fill: var(--hill2); } .dot { fill: var(--dot); } .dotc { fill: var(--dot-center); }
-    .leaf1 { fill: var(--sage); } .leaf2 { fill: var(--sage); opacity: 0.7; } .stem { stroke: var(--sage-dark); } .logo-bg { fill: var(--sage-soft); } .logo-text { fill: var(--sage-dark); }
-
-    /* gently falling snow / leaves / petals */
-    #sky { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
-    #sky span { position: absolute; top: -2rem; opacity: 0.55; animation: fall linear infinite; }
-    @keyframes fall {
-      0% { transform: translate(0, 0) rotate(0deg); }
-      50% { transform: translate(18px, 55vh) rotate(160deg); }
-      100% { transform: translate(-12px, 110vh) rotate(320deg); }
-    }
-    @media (prefers-reduced-motion: reduce) { #sky { display: none; } }
-    header, main, footer { position: relative; z-index: 1; }
-  </style>
+  <link rel="icon" id="favicon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <header>
@@ -252,53 +18,13 @@
 
   <main id="app"><p class="empty">Loading…</p></main>
 
-  <div id="sky" aria-hidden="true"></div>
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <footer>
-    <svg viewBox="0 0 400 48" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M0 48V30 Q25 12 50 28 T100 26 T150 30 T200 24 T250 30 T300 22 T350 30 T400 26 V48Z" class="h1"/>
-      <path d="M0 48V36 Q30 24 60 36 T120 34 T180 38 T240 32 T300 38 T360 33 T400 36 V48Z" class="h2" opacity="0.6"/>
-      <g class="dotc"><circle cx="62" cy="24" r="3"/><circle cx="238" cy="22" r="3"/><circle cx="352" cy="25" r="3"/></g>
-      <g class="dot"><circle cx="58" cy="24" r="2.2"/><circle cx="66" cy="24" r="2.2"/><circle cx="62" cy="20" r="2.2"/><circle cx="62" cy="28" r="2.2"/>
-      <circle cx="234" cy="22" r="2.2"/><circle cx="242" cy="22" r="2.2"/><circle cx="238" cy="18" r="2.2"/><circle cx="238" cy="26" r="2.2"/>
-      <circle cx="348" cy="25" r="2.2"/><circle cx="356" cy="25" r="2.2"/><circle cx="352" cy="21" r="2.2"/><circle cx="352" cy="29" r="2.2"/></g>
-      <g class="dotc"><circle cx="62" cy="24" r="2"/><circle cx="238" cy="22" r="2"/><circle cx="352" cy="25" r="2"/></g>
-    </svg>
-    <div class="ground">&copy; <span id="year">2026</span> Ava Webb</div>
-  </footer>
+  <footer id="footer"></footer>
 
+  <script src="/theme.js"></script>
   <script>
-    document.getElementById("year").textContent = new Date().getFullYear();
 
-    // ---------- seasons ----------
-    // Changes automatically by month. Add ?season=spring (or summer, fall, winter) to the link to preview one.
-    const SEASONS = {
-      spring: { owed: "🌱", owe: "🌸", noneOwed: "🌷", noneOwe: "🌼", alone: "🪴", setup: "🌱", login: "🌿", who: "🌼", charge: "🌿", invite: "🌼", icon: "🌱", falling: "🌸", count: 9 },
-      summer: { owed: "🌻", owe: "🍉", noneOwed: "🌞", noneOwe: "🏖️", alone: "🌴", setup: "🌻", login: "☀️", who: "🌻", charge: "🍓", invite: "🌴", icon: "🌻", falling: "", count: 0 },
-      fall:   { owed: "🍎", owe: "🍂", noneOwed: "🍄", noneOwe: "🎃", alone: "🌰", setup: "🍁", login: "🍂", who: "🍁", charge: "🍂", invite: "🍁", icon: "🍁", falling: "🍂🍁", count: 10 },
-      winter: { owed: "🌲", owe: "🧣", noneOwed: "⛄", noneOwe: "☕", alone: "🦌", setup: "❄️", login: "⛄", who: "❄️", charge: "🌲", invite: "❄️", icon: "❄️", falling: "❄", count: 14 },
-    };
-    const seasonFromDate = (d = new Date()) => ["winter", "winter", "spring", "spring", "spring", "summer", "summer", "summer", "fall", "fall", "fall", "winter"][d.getMonth()];
-    const seasonParam = new URLSearchParams(location.search).get("season");
-    const season = SEASONS[seasonParam] ? seasonParam : seasonFromDate();
-    const S = SEASONS[season];
-    document.documentElement.dataset.season = season;
-    document.getElementById("favicon").href = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>${S.icon}</text></svg>`;
-    (function makeItFall() {
-      const sky = document.getElementById("sky");
-      const items = [...S.falling];
-      for (let i = 0; i < S.count; i++) {
-        const el = document.createElement("span");
-        el.textContent = items[i % items.length];
-        el.style.left = Math.random() * 100 + "vw";
-        el.style.fontSize = 0.7 + Math.random() * 0.8 + "rem";
-        el.style.animationDuration = 12 + Math.random() * 14 + "s";
-        el.style.animationDelay = -Math.random() * 26 + "s";
-        if (season === "winter") el.style.color = "#a9c4d2";
-        sky.appendChild(el);
-      }
-    })();
 
     // ---------- saved on this device ----------
     const store = {
@@ -393,6 +119,7 @@
       const data = await api("/state");
       state.people = data.people;
       state.charges = data.charges;
+      Theme.useChoice(data.season);
       if (state.meId && !me()) { state.meId = null; store.del("bhmm_me"); }
     }
 
@@ -400,6 +127,8 @@
       if (!state.token || !me()) return;
       try { await loadState(); render(); } catch {}
     }
+    // Re-draw with the new season's emoji if the owner changes the season.
+    document.addEventListener("seasonchange", () => { if (state.token && me() && state.tab !== "charge") render(); });
     setInterval(() => { if (document.visibilityState === "visible") refresh(); }, 30000);
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refresh(); });
 
@@ -418,11 +147,14 @@
     function renderSetup() {
       app.innerHTML = `
         <div class="card">
-          <div class="hello"><span class="art">${S.setup}</span><h1>Set up your group</h1></div>
+          <div class="hello"><span class="art">${Theme.e.setup}</span><h1>Set up your group</h1></div>
           <p class="muted">Pick a passcode to share with your friends. Anyone with it can see and add charges.</p>
           <form id="f">
             <label for="p">Group passcode <span class="muted">(at least 6 characters)</span></label>
             <input id="p" type="password" autocomplete="new-password" required minlength="6">
+            <label for="o">Owner password <span class="muted">(just for you, at least 8 characters)</span></label>
+            <input id="o" type="password" autocomplete="new-password" required minlength="8">
+            <p class="muted" style="margin-top:0.4rem">This unlocks the owner page at /admin, where you can change the season and manage the group. Don't share it.</p>
             <button class="full" type="submit">Create group</button>
             <p id="m" class="msg"></p>
           </form>
@@ -432,7 +164,7 @@
         const btn = e.target.querySelector("button");
         btn.disabled = true;
         try {
-          const { token } = await api("/setup", { method: "POST", body: { passcode: document.getElementById("p").value } });
+          const { token } = await api("/setup", { method: "POST", body: { passcode: document.getElementById("p").value, ownerPassword: document.getElementById("o").value } });
           state.token = token; store.set("bhmm_token", token);
           start();
         } catch (err) { setMessage(document.getElementById("m"), err.message); btn.disabled = false; }
@@ -442,7 +174,7 @@
     function renderLogin() {
       app.innerHTML = `
         <div class="card">
-          <div class="hello"><span class="art">${S.login}</span><h1>Welcome back</h1></div>
+          <div class="hello"><span class="art">${Theme.e.login}</span><h1>Welcome back</h1></div>
           <p class="muted">Enter the passcode your group shared with you.</p>
           <form id="f">
             <label for="p">Group passcode</label>
@@ -472,7 +204,7 @@
         : `<p class="muted">Nobody's here yet. Add yourself below.</p>`;
       app.innerHTML = `
         <div class="card">
-          <h1>Who are you? ${S.who}</h1>
+          <h1>Who are you? ${Theme.e.who}</h1>
           <p class="muted" style="margin-bottom:0.75rem">Tap your name.</p>
           ${list}
         </div>
@@ -568,10 +300,10 @@
       const mine = state.charges.filter((c) => c.creditorId === state.meId && c.status !== "paid");
       const paid = state.charges.filter((c) => c.creditorId === state.meId && c.status === "paid");
       if (!mine.length) {
-        return `<div class="card empty"><span class="art">${S.noneOwed}</span>Nobody owes you right now.<br><button class="full" onclick="showTab('charge')">Charge someone</button></div>` + paidHistory(paid, "debtorId", "paid you");
+        return `<div class="card empty"><span class="art">${Theme.e.noneOwed}</span>Nobody owes you right now.<br><button class="full" onclick="showTab('charge')">Charge someone</button></div>` + paidHistory(paid, "debtorId", "paid you");
       }
       const grandTotal = sum(mine);
-      return `<div class="summary"><span class="emoji">${S.owed}</span><span>You're owed</span><span class="big">${money(grandTotal)}</span></div>` +
+      return `<div class="summary"><span class="emoji">${Theme.e.owed}</span><span>You're owed</span><span class="big">${money(grandTotal)}</span></div>` +
         groupBy(mine, "debtorId").map(({ person: p, list }) => {
           const unpaid = list.filter((c) => c.status === "open");
           const remind = unpaid.length
@@ -614,8 +346,8 @@
     function viewIOwe() {
       const mine = state.charges.filter((c) => c.debtorId === state.meId && c.status !== "paid");
       const paid = state.charges.filter((c) => c.debtorId === state.meId && c.status === "paid");
-      if (!mine.length) return `<div class="card empty"><span class="art">${S.noneOwe}</span>You don't owe anyone. All clear!</div>` + paidHistory(paid, "creditorId", "you paid");
-      return `<div class="summary owe"><span class="emoji">${S.owe}</span><span>You owe</span><span class="big">${money(sum(mine))}</span></div>` +
+      if (!mine.length) return `<div class="card empty"><span class="art">${Theme.e.noneOwe}</span>You don't owe anyone. All clear!</div>` + paidHistory(paid, "creditorId", "you paid");
+      return `<div class="summary owe"><span class="emoji">${Theme.e.owe}</span><span>You owe</span><span class="big">${money(sum(mine))}</span></div>` +
         groupBy(mine, "creditorId").map(({ person: p, list }) => {
           const unpaid = list.filter((c) => c.status === "open");
           const notes = unpaid.map((c) => c.note).filter(Boolean).join(", ");
@@ -680,11 +412,11 @@
     function viewCharge() {
       const others = state.people.filter((p) => p.id !== state.meId);
       if (!others.length) {
-        return `<div class="card empty"><span class="art">${S.alone}</span>You're the only one here so far. Share the link and passcode with your friends, or add them on the Group tab.<br><button class="full" onclick="showTab('group')">Go to Group</button></div>`;
+        return `<div class="card empty"><span class="art">${Theme.e.alone}</span>You're the only one here so far. Share the link and passcode with your friends, or add them on the Group tab.<br><button class="full" onclick="showTab('group')">Go to Group</button></div>`;
       }
       return `
         <div class="card">
-          <h2>Charge someone ${S.charge}</h2>
+          <h2>Charge someone ${Theme.e.charge}</h2>
           <label>Who owes you?</label>
           <div class="chips">${others.map((p) => `
             <label class="chip" style="margin:0"><input type="checkbox" value="${p.id}" ${state.selected.has(p.id) ? "checked" : ""}><span>${esc(p.name)}</span></label>`).join("")}
@@ -788,7 +520,7 @@
           ${rows}
         </div>
         <div class="card">
-          <h2>Invite friends ${S.invite}</h2>
+          <h2>Invite friends ${Theme.e.invite}</h2>
           <p class="muted">Send them this link and the group passcode. They'll add their own name, Venmo and phone.</p>
           <button class="full secondary" id="copy">Copy link</button>
         </div>
