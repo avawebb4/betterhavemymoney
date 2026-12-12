@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Better Have My Money</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #1f2933;
+      background: #f7f8fa;
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 1rem 1.25rem;
+      background: #ffffff;
+      border-bottom: 1px solid #e4e7eb;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    header .brand { font-weight: 700; font-size: 1.1rem; color: #1f7a4d; text-decoration: none; }
+    #who { font-size: 0.9rem; color: #52606d; text-align: right; }
+    #who button { margin-left: 0.4rem; }
+
+    main { flex: 1; width: 100%; max-width: 40rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+
+    h1 { font-size: 1.6rem; line-height: 1.2; margin-bottom: 0.5rem; }
+    h2 { font-size: 1.15rem; margin-bottom: 0.75rem; }
+    .muted { color: #7b8794; font-size: 0.9rem; }
+    .center { text-align: center; }
+
+    .card {
+      background: #fff;
+      border: 1px solid #e4e7eb;
+      border-radius: 10px;
+      padding: 1rem 1.1rem;
+      margin-bottom: 1rem;
+    }
+
+    label { display: block; font-weight: 600; font-size: 0.9rem; margin: 0.75rem 0 0.25rem; }
+    label .muted { font-weight: 400; }
+    input[type=text], input[type=password], input[type=tel], input[type=number] {
+      width: 100%;
+      padding: 0.6rem 0.7rem;
+      font: inherit;
+      border: 1px solid #cbd2d9;
+      border-radius: 6px;
+      background: #fff;
+    }
+    input:focus { outline: 2px solid #1f7a4d; outline-offset: 1px; }
+
+    button, .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      padding: 0.6rem 1.1rem;
+      font: inherit;
+      font-weight: 600;
+      border: none;
+      border-radius: 6px;
+      background: #1f7a4d;
+      color: #fff;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button:hover, .button:hover { background: #18603c; }
+    button:disabled { opacity: 0.6; cursor: default; }
+    .secondary { background: #e4e7eb; color: #1f2933; }
+    .secondary:hover { background: #d3d8de; }
+    .small { padding: 0.35rem 0.7rem; font-size: 0.85rem; }
+    .link { background: none; color: #1f7a4d; padding: 0; font-weight: 600; text-decoration: underline; }
+    .link:hover { background: none; color: #18603c; }
+    .danger { background: none; color: #b42318; padding: 0.35rem 0.4rem; font-size: 0.85rem; }
+    .danger:hover { background: #fde8e6; }
+    .venmo { background: #008cff; }
+    .venmo:hover { background: #0074d4; }
+    .full { width: 100%; margin-top: 1rem; }
+
+    .tabs { display: flex; gap: 0.3rem; margin-bottom: 1.25rem; }
+    .tabs button { background: #e4e7eb; color: #1f2933; flex: 1 1 0; min-width: 0; padding: 0.55rem 0.25rem; font-size: 0.85rem; white-space: normal; line-height: 1.2; }
+    .tabs button.active { background: #1f7a4d; color: #fff; }
+    .badge {
+      background: #e8590c; color: #fff; border-radius: 999px;
+      font-size: 0.7rem; padding: 0 0.4rem; min-width: 1.1rem; line-height: 1.1rem;
+    }
+
+    .person-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+    .person-head .name { font-weight: 700; font-size: 1.05rem; }
+    .total { font-weight: 700; font-size: 1.15rem; color: #1f7a4d; }
+    .owe .total { color: #b45309; }
+    .actions { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.6rem; }
+
+    .charge {
+      display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;
+      padding: 0.55rem 0; border-top: 1px solid #f0f2f4; flex-wrap: wrap;
+    }
+    .charge:first-of-type { margin-top: 0.6rem; }
+    .charge .what { flex: 1; min-width: 9rem; }
+    .charge .amt { font-weight: 600; }
+    .cbtns { flex-basis: 100%; display: flex; gap: 0.4rem; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
+    .cbtns:empty { display: none; }
+    .pill { font-size: 0.75rem; font-weight: 600; border-radius: 999px; padding: 0.1rem 0.5rem; }
+    .pill.waiting { background: #fff4e5; color: #b45309; }
+    .pill.paid { background: #e3f5eb; color: #1f7a4d; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .chip input { display: none; }
+    .chip span {
+      display: inline-block; padding: 0.4rem 0.8rem; border-radius: 999px;
+      border: 1px solid #cbd2d9; background: #fff; cursor: pointer; font-size: 0.95rem;
+    }
+    .chip input:checked + span { background: #1f7a4d; border-color: #1f7a4d; color: #fff; }
+
+    .radio { display: flex; gap: 0.5rem; align-items: center; font-weight: 400; margin: 0.35rem 0; }
+    .preview { margin-top: 0.75rem; padding: 0.6rem 0.8rem; background: #f0f7f3; border-radius: 6px; font-size: 0.95rem; }
+
+    .people-list .row { display: flex; justify-content: space-between; padding: 0.5rem 0; border-top: 1px solid #f0f2f4; gap: 0.5rem; }
+    .people-list .row:first-child { border-top: none; }
+
+    .empty { text-align: center; color: #7b8794; padding: 1.5rem 0.5rem; }
+    .msg { margin-top: 0.75rem; font-size: 0.9rem; }
+    .msg.error { color: #b42318; }
+    .msg.ok { color: #1f7a4d; }
+
+    #toast {
+      position: fixed; left: 50%; bottom: 1.25rem; transform: translateX(-50%);
+      background: #1f2933; color: #fff; padding: 0.6rem 1rem; border-radius: 8px;
+      font-size: 0.9rem; opacity: 0; pointer-events: none; transition: opacity 0.2s; max-width: 90vw;
+    }
+    #toast.show { opacity: 1; }
+
+    details summary { cursor: pointer; color: #52606d; font-weight: 600; margin: 0.5rem 0; }
+
+    footer {
+      padding: 1.25rem 2rem; text-align: center; font-size: 0.9rem; color: #7b8794;
+      background: #ffffff; border-top: 1px solid #e4e7eb;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">Better Have My Money</a>
+    <div id="who"></div>
+  </header>
+
+  <main id="app"><p class="empty">Loading…</p></main>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <footer>
+    &copy; <span id="year">2026</span> Ava Webb
+  </footer>
+
+  <script>
+    document.getElementById("year").textContent = new Date().getFullYear();
+
+    // ---------- saved on this device ----------
+    const store = {
+      get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+      set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+      del(k) { try { localStorage.removeItem(k); } catch {} },
+    };
+
+    const state = {
+      token: store.get("bhmm_token"),
+      meId: Number(store.get("bhmm_me")) || null,
+      people: [],
+      charges: [],
+      tab: "owedToMe",
+      selected: new Set(), // people picked on the New charge tab
+    };
+
+    const app = document.getElementById("app");
+
+    // ---------- helpers ----------
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const money = (cents) => "$" + (cents / 100).toFixed(2);
+    const person = (id) => state.people.find((p) => p.id === id);
+    const me = () => person(state.meId);
+    const shortDate = (ms) => new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    const siteUrl = location.origin;
+
+    function toast(text) {
+      const t = document.getElementById("toast");
+      t.textContent = text;
+      t.classList.add("show");
+      clearTimeout(toast.timer);
+      toast.timer = setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    async function api(path, options = {}) {
+      const res = await fetch("/api" + path, {
+        method: options.method || "GET",
+        headers: {
+          "content-type": "application/json",
+          ...(state.token ? { authorization: "Bearer " + state.token } : {}),
+        },
+        body: options.body ? JSON.stringify(options.body) : undefined,
+      });
+      let data = {};
+      try { data = await res.json(); } catch {}
+      if (res.status === 401 && path !== "/login") {
+        state.token = null;
+        store.del("bhmm_token");
+        start();
+        throw new Error(data.error || "Please enter the group passcode.");
+      }
+      if (!res.ok) throw new Error(data.error || "Something went wrong. Try again.");
+      return data;
+    }
+
+    // Opens Venmo to pay `username` the amount, with a note.
+    function venmoLink(username, cents, note) {
+      const params = new URLSearchParams({ txn: "pay", amount: (cents / 100).toFixed(2), note: note || "Better Have My Money" });
+      return "https://venmo.com/" + encodeURIComponent(username) + "?" + params.toString();
+    }
+
+    // Opens the phone's texting app with the message already written.
+    function smsLink(phone, body) {
+      return "sms:" + encodeURIComponent(phone) + "?&body=" + encodeURIComponent(body);
+    }
+
+    function setMessage(el, text, kind = "error") {
+      el.textContent = text;
+      el.className = "msg " + kind;
+    }
+
+    // ---------- start-up ----------
+    async function start() {
+      renderWho();
+      try {
+        if (!state.token) {
+          const { setup } = await api("/status");
+          return setup ? renderLogin() : renderSetup();
+        }
+        await loadState();
+        if (!me()) return renderPickMe();
+        render();
+      } catch (e) {
+        if (state.token) app.innerHTML = `<div class="card center"><p>${esc(e.message)}</p><button class="full" onclick="start()">Try again</button></div>`;
+      }
+    }
+
+    async function loadState() {
+      const data = await api("/state");
+      state.people = data.people;
+      state.charges = data.charges;
+      if (state.meId && !me()) { state.meId = null; store.del("bhmm_me"); }
+    }
+
+    async function refresh() {
+      if (!state.token || !me()) return;
+      try { await loadState(); render(); } catch {}
+    }
+    setInterval(() => { if (document.visibilityState === "visible") refresh(); }, 30000);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refresh(); });
+
+    function renderWho() {
+      const who = document.getElementById("who");
+      if (state.token && me()) {
+        who.innerHTML = `Hi, <b>${esc(me().name)}</b><button class="link small" onclick="switchPerson()">Not you?</button>`;
+      } else if (state.token) {
+        who.innerHTML = `<button class="link small" onclick="logOut()">Log out</button>`;
+      } else {
+        who.innerHTML = "";
+      }
+    }
+
+    // ---------- passcode screens ----------
+    function renderSetup() {
+      app.innerHTML = `
+        <div class="card">
+          <h1>Set up your group</h1>
+          <p class="muted">Pick a passcode to share with your friends. Anyone with it can see and add charges.</p>
+          <form id="f">
+            <label for="p">Group passcode <span class="muted">(at least 6 characters)</span></label>
+            <input id="p" type="password" autocomplete="new-password" required minlength="6">
+            <button class="full" type="submit">Create group</button>
+            <p id="m" class="msg"></p>
+          </form>
+        </div>`;
+      document.getElementById("f").onsubmit = async (e) => {
+        e.preventDefault();
+        const btn = e.target.querySelector("button");
+        btn.disabled = true;
+        try {
+          const { token } = await api("/setup", { method: "POST", body: { passcode: document.getElementById("p").value } });
+          state.token = token; store.set("bhmm_token", token);
+          start();
+        } catch (err) { setMessage(document.getElementById("m"), err.message); btn.disabled = false; }
+      };
+    }
+
+    function renderLogin() {
+      app.innerHTML = `
+        <div class="card">
+          <h1>Welcome back</h1>
+          <p class="muted">Enter the passcode your group shared with you.</p>
+          <form id="f">
+            <label for="p">Group passcode</label>
+            <input id="p" type="password" autocomplete="current-password" required>
+            <button class="full" type="submit">Enter</button>
+            <p id="m" class="msg"></p>
+          </form>
+        </div>`;
+      document.getElementById("p").focus();
+      document.getElementById("f").onsubmit = async (e) => {
+        e.preventDefault();
+        const btn = e.target.querySelector("button");
+        btn.disabled = true;
+        try {
+          const { token } = await api("/login", { method: "POST", body: { passcode: document.getElementById("p").value } });
+          state.token = token; store.set("bhmm_token", token);
+          start();
+        } catch (err) { setMessage(document.getElementById("m"), err.message); btn.disabled = false; }
+      };
+    }
+
+    // ---------- "who are you?" ----------
+    function renderPickMe() {
+      renderWho();
+      const list = state.people.length
+        ? `<div class="chips">${state.people.map((p) => `<button class="secondary" onclick="pickMe(${p.id})">${esc(p.name)}</button>`).join("")}</div>`
+        : `<p class="muted">Nobody's here yet. Add yourself below.</p>`;
+      app.innerHTML = `
+        <div class="card">
+          <h1>Who are you?</h1>
+          <p class="muted" style="margin-bottom:0.75rem">Tap your name.</p>
+          ${list}
+        </div>
+        <div class="card">
+          <h2>New here? Add yourself</h2>
+          ${profileFields({})}
+          <button class="full" id="add">Join the group</button>
+          <p id="m" class="msg"></p>
+        </div>`;
+      document.getElementById("add").onclick = async (e) => {
+        e.target.disabled = true;
+        try {
+          const { person: p } = await api("/people", { method: "POST", body: readProfile() });
+          await loadState();
+          pickMe(p.id);
+        } catch (err) { setMessage(document.getElementById("m"), err.message); e.target.disabled = false; }
+      };
+    }
+
+    function profileFields(p) {
+      return `
+        <label for="pf-name">Name</label>
+        <input id="pf-name" type="text" maxlength="40" value="${esc(p.name)}" autocomplete="given-name">
+        <label for="pf-venmo">Venmo username <span class="muted">(so friends can pay you)</span></label>
+        <input id="pf-venmo" type="text" maxlength="31" placeholder="@your-venmo" value="${esc(p.venmo ? "@" + p.venmo : "")}" autocapitalize="off" autocorrect="off">
+        <label for="pf-phone">Phone number <span class="muted">(so friends can text you reminders)</span></label>
+        <input id="pf-phone" type="tel" maxlength="20" placeholder="(509) 555-0123" value="${esc(p.phone)}" autocomplete="tel">`;
+    }
+    function readProfile() {
+      return {
+        name: document.getElementById("pf-name").value,
+        venmo: document.getElementById("pf-venmo").value,
+        phone: document.getElementById("pf-phone").value,
+      };
+    }
+
+    function pickMe(id) {
+      state.meId = id; store.set("bhmm_me", String(id));
+      state.tab = "owedToMe";
+      render();
+    }
+    function switchPerson() {
+      state.meId = null; store.del("bhmm_me");
+      renderPickMe();
+    }
+    function logOut() {
+      state.token = null; state.meId = null;
+      store.del("bhmm_token"); store.del("bhmm_me");
+      start();
+    }
+
+    // ---------- main app ----------
+    function render() {
+      renderWho();
+      const meId = state.meId;
+      const waitingOnMe = state.charges.filter((c) => c.creditorId === meId && c.status === "claimed").length;
+      const iOweCount = state.charges.filter((c) => c.debtorId === meId && c.status === "open").length;
+      const tabs = [
+        ["owedToMe", "Owed to me", waitingOnMe],
+        ["iOwe", "I owe", iOweCount],
+        ["charge", "New charge", 0],
+        ["group", "Group", 0],
+      ];
+      const tabBar = `<nav class="tabs">${tabs
+        .map(([key, label, n]) => `<button class="${state.tab === key ? "active" : ""}" onclick="showTab('${key}')">${label}${n ? ` <span class="badge">${n}</span>` : ""}</button>`)
+        .join("")}</nav>`;
+      const views = { owedToMe: viewOwedToMe, iOwe: viewIOwe, charge: viewCharge, group: viewGroup };
+      app.innerHTML = tabBar + views[state.tab]();
+      if (state.tab === "charge") wireChargeForm();
+      if (state.tab === "group") wireGroup();
+    }
+    function showTab(t) { state.tab = t; render(); window.scrollTo(0, 0); }
+
+    // Groups unpaid charges by the other person.
+    function groupBy(charges, key) {
+      const map = new Map();
+      for (const c of charges) {
+        if (!map.has(c[key])) map.set(c[key], []);
+        map.get(c[key]).push(c);
+      }
+      return [...map.entries()]
+        .map(([id, list]) => ({ person: person(id) || { id, name: "Someone who left", venmo: "", phone: "" }, list }))
+        .sort((a, b) => sum(b.list) - sum(a.list));
+    }
+    const sum = (list) => list.reduce((t, c) => t + c.amountCents, 0);
+
+    function chargeLabel(c) {
+      return `<div class="what">${esc(c.note || "No description")}<div class="muted">${shortDate(c.createdAt)}</div></div>`;
+    }
+
+    // --- Owed to me ---
+    function viewOwedToMe() {
+      const mine = state.charges.filter((c) => c.creditorId === state.meId && c.status !== "paid");
+      const paid = state.charges.filter((c) => c.creditorId === state.meId && c.status === "paid");
+      if (!mine.length) {
+        return `<div class="card empty">Nobody owes you right now.<br><button class="full" onclick="showTab('charge')">Charge someone</button></div>` + paidHistory(paid, "debtorId", "paid you");
+      }
+      const grandTotal = sum(mine);
+      return `<p class="muted" style="margin-bottom:0.75rem">You're owed <b>${money(grandTotal)}</b> in total.</p>` +
+        groupBy(mine, "debtorId").map(({ person: p, list }) => {
+          const unpaid = list.filter((c) => c.status === "open");
+          const remind = unpaid.length
+            ? (p.phone
+                ? `<a class="button small" href="${esc(smsLink(p.phone, reminderText(p, unpaid)))}">💬 Remind ${esc(p.name)}</a>`
+                : `<span class="muted">${esc(p.name)} hasn't added a phone number yet.</span>`)
+            : "";
+          const rows = list.map((c) => `
+            <div class="charge">
+              ${chargeLabel(c)}
+              <span class="amt">${money(c.amountCents)}</span>
+              <div class="cbtns">${c.status === "claimed"
+                ? `<span class="pill waiting">Says paid</span>
+                   <button class="small secondary" onclick="act(${c.id}, 'reject')">Not yet</button>
+                   <button class="small" onclick="act(${c.id}, 'confirm')">Got it ✓</button>`
+                : `<button class="danger" title="Delete this charge" onclick="cancelCharge(${c.id})">Delete</button>
+                   <button class="small secondary" onclick="act(${c.id}, 'confirm')">Mark paid</button>`}</div>
+            </div>`).join("");
+          return `
+            <div class="card">
+              <div class="person-head"><span class="name">${esc(p.name)}</span><span class="total">${money(sum(list))}</span></div>
+              ${rows}
+              ${remind ? `<div class="actions">${remind}</div>` : ""}
+            </div>`;
+        }).join("") + paidHistory(paid, "debtorId", "paid you");
+    }
+
+    function reminderText(p, unpaid) {
+      const total = sum(unpaid);
+      const whatFor = unpaid.map((c) => c.note).filter(Boolean);
+      const forText = whatFor.length ? ` for ${whatFor.join(", ")}` : "";
+      const my = me();
+      let text = `Hey ${p.name}! Friendly reminder that you owe me ${money(total)}${forText}.`;
+      if (my.venmo) text += ` You can Venmo me here: ${venmoLink(my.venmo, total, whatFor.join(", "))}`;
+      text += ` Mark it paid at ${siteUrl} once you do. Thanks!`;
+      return text;
+    }
+
+    // --- I owe ---
+    function viewIOwe() {
+      const mine = state.charges.filter((c) => c.debtorId === state.meId && c.status !== "paid");
+      const paid = state.charges.filter((c) => c.debtorId === state.meId && c.status === "paid");
+      if (!mine.length) return `<div class="card empty">You don't owe anyone. Nice! 🎉</div>` + paidHistory(paid, "creditorId", "you paid");
+      return `<p class="muted" style="margin-bottom:0.75rem">You owe <b>${money(sum(mine))}</b> in total.</p>` +
+        groupBy(mine, "creditorId").map(({ person: p, list }) => {
+          const unpaid = list.filter((c) => c.status === "open");
+          const notes = unpaid.map((c) => c.note).filter(Boolean).join(", ");
+          let pay = "";
+          if (unpaid.length) {
+            pay = p.venmo
+              ? `<a class="button venmo small" href="${esc(venmoLink(p.venmo, sum(unpaid), notes))}" target="_blank" rel="noopener">Pay ${money(sum(unpaid))} on Venmo</a>`
+              : `<span class="muted">${esc(p.name)} hasn't added their Venmo yet.</span>`;
+            if (unpaid.length > 1) pay += `<button class="small secondary" onclick="claimAll(${p.id})">I paid all of it</button>`;
+          }
+          const rows = list.map((c) => `
+            <div class="charge">
+              ${chargeLabel(c)}
+              <span class="amt">${money(c.amountCents)}</span>
+              <div class="cbtns">${c.status === "claimed"
+                ? `<span class="pill waiting">Waiting for ${esc(p.name)} to confirm</span>`
+                : `<button class="small" onclick="act(${c.id}, 'claim')">I paid</button>`}</div>
+            </div>`).join("");
+          return `
+            <div class="card owe">
+              <div class="person-head"><span class="name">${esc(p.name)}</span><span class="total">${money(sum(list))}</span></div>
+              ${rows}
+              ${pay ? `<div class="actions">${pay}</div>` : ""}
+            </div>`;
+        }).join("") + paidHistory(paid, "creditorId", "you paid");
+    }
+
+    function paidHistory(list, key, verb) {
+      if (!list.length) return "";
+      const items = list
+        .sort((a, b) => b.paidAt - a.paidAt)
+        .map((c) => {
+          const other = person(c[key]);
+          const who = other ? other.name : "Someone";
+          const line = verb === "paid you" ? `${esc(who)} paid you` : `You paid ${esc(who)}`;
+          return `<div class="charge"><div class="what">${line}<div class="muted">${esc(c.note || "No description")} · ${shortDate(c.paidAt)}</div></div><span class="amt">${money(c.amountCents)}</span><div class="cbtns"><span class="pill paid">Paid</span></div></div>`;
+        }).join("");
+      return `<details class="card"><summary>Paid in the last 60 days (${list.length})</summary>${items}</details>`;
+    }
+
+    async function act(id, action) {
+      try {
+        await api(`/charges/${id}/${action}`, { method: "POST", body: { actorId: state.meId } });
+        toast({ claim: "Marked as paid. They'll confirm it.", confirm: "Paid ✓", reject: "Moved back to unpaid." }[action] || "Done");
+        await refresh();
+      } catch (e) { toast(e.message); }
+    }
+    async function cancelCharge(id) {
+      if (!confirm("Delete this charge? This can't be undone.")) return;
+      await act(id, "cancel");
+    }
+    async function claimAll(creditorId) {
+      const open = state.charges.filter((c) => c.debtorId === state.meId && c.creditorId === creditorId && c.status === "open");
+      try {
+        for (const c of open) await api(`/charges/${c.id}/claim`, { method: "POST", body: { actorId: state.meId } });
+        toast("Marked as paid. They'll confirm it.");
+      } catch (e) { toast(e.message); }
+      await refresh();
+    }
+
+    // --- New charge ---
+    function viewCharge() {
+      const others = state.people.filter((p) => p.id !== state.meId);
+      if (!others.length) {
+        return `<div class="card empty">You're the only one here so far. Share the link and passcode with your friends, or add them on the Group tab.<br><button class="full" onclick="showTab('group')">Go to Group</button></div>`;
+      }
+      return `
+        <div class="card">
+          <h2>Charge someone</h2>
+          <label>Who owes you?</label>
+          <div class="chips">${others.map((p) => `
+            <label class="chip" style="margin:0"><input type="checkbox" value="${p.id}" ${state.selected.has(p.id) ? "checked" : ""}><span>${esc(p.name)}</span></label>`).join("")}
+          </div>
+
+          <label for="amt">Amount</label>
+          <input id="amt" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0.00">
+
+          <div id="modes" style="display:none">
+            <label class="radio"><input type="radio" name="mode" value="split" checked> Split this total</label>
+            <label class="radio" id="incMeRow" style="margin-left:1.5rem"><input type="checkbox" id="incMe" checked> Include me in the split</label>
+            <label class="radio"><input type="radio" name="mode" value="each"> Each person owes this amount</label>
+          </div>
+
+          <label for="note">What's it for?</label>
+          <input id="note" type="text" maxlength="80" placeholder="Dinner at Zola">
+
+          <div id="preview" class="preview" style="display:none"></div>
+          <button class="full" id="send">Send charge</button>
+          <p id="m" class="msg"></p>
+        </div>`;
+    }
+
+    function wireChargeForm() {
+      const send = document.getElementById("send");
+      if (!send) return;
+      const boxes = [...app.querySelectorAll(".chip input")];
+      const amt = document.getElementById("amt");
+      const modes = document.getElementById("modes");
+      const incMe = document.getElementById("incMe");
+      const incMeRow = document.getElementById("incMeRow");
+      const preview = document.getElementById("preview");
+
+      const picked = () => boxes.filter((b) => b.checked).map((b) => Number(b.value));
+      const mode = () => (picked().length > 1 ? app.querySelector("input[name=mode]:checked").value : "each");
+
+      function update() {
+        state.selected = new Set(picked());
+        const n = picked().length;
+        modes.style.display = n > 1 ? "block" : "none";
+        incMeRow.style.display = mode() === "split" ? "flex" : "none";
+        const cents = Math.round(Number(amt.value) * 100);
+        if (!n || !(cents > 0)) { preview.style.display = "none"; return; }
+        let text;
+        if (mode() === "split") {
+          const people = n + (incMe.checked ? 1 : 0);
+          text = `${money(cents)} split ${people} ways: each of the ${n} people owes you about ${money(Math.floor(cents / people))}.`;
+        } else {
+          text = n === 1
+            ? `${esc(person(picked()[0]).name)} will owe you ${money(cents)}.`
+            : `Each of the ${n} people will owe you ${money(cents)} (${money(cents * n)} total).`;
+        }
+        preview.innerHTML = text;
+        preview.style.display = "block";
+      }
+      app.querySelectorAll("input").forEach((i) => i.addEventListener("input", update));
+      app.querySelectorAll("input[type=radio], input[type=checkbox]").forEach((i) => i.addEventListener("change", update));
+      update();
+
+      send.onclick = async () => {
+        const m = document.getElementById("m");
+        if (!picked().length) return setMessage(m, "Pick at least one person.");
+        send.disabled = true;
+        try {
+          const { created } = await api("/charges", {
+            method: "POST",
+            body: {
+              creditorId: state.meId,
+              debtorIds: picked(),
+              amount: amt.value,
+              mode: mode(),
+              includeMe: incMe.checked,
+              note: document.getElementById("note").value,
+            },
+          });
+          state.selected = new Set();
+          toast(created === 1 ? "Charge sent" : `Charged ${created} people`);
+          await loadState();
+          state.tab = "owedToMe";
+          render();
+        } catch (e) { setMessage(m, e.message); send.disabled = false; }
+      };
+    }
+
+    // --- Group ---
+    function viewGroup() {
+      const rows = state.people.map((p) => `
+        <div class="row">
+          <span><b>${esc(p.name)}</b>${p.id === state.meId ? ' <span class="muted">(you)</span>' : ""}</span>
+          <span class="muted">${p.venmo ? "@" + esc(p.venmo) : "no Venmo yet"}${p.phone ? " · 📱" : ""}</span>
+        </div>`).join("");
+      return `
+        <div class="card">
+          <h2>Your info</h2>
+          ${profileFields(me())}
+          <button class="full" id="save">Save my info</button>
+          <p id="m" class="msg"></p>
+        </div>
+        <div class="card people-list">
+          <h2>Everyone in the group (${state.people.length})</h2>
+          ${rows}
+        </div>
+        <div class="card">
+          <h2>Invite friends</h2>
+          <p class="muted">Send them this link and the group passcode. They'll add their own name, Venmo and phone.</p>
+          <button class="full secondary" id="copy">Copy link</button>
+        </div>
+        <p class="center"><button class="link small" onclick="logOut()">Log out on this device</button></p>`;
+    }
+
+    function wireGroup() {
+      document.getElementById("save").onclick = async (e) => {
+        const m = document.getElementById("m");
+        e.target.disabled = true;
+        try {
+          await api(`/people/${state.meId}`, { method: "PUT", body: readProfile() });
+          await loadState();
+          render();
+          toast("Saved");
+        } catch (err) { setMessage(m, err.message); e.target.disabled = false; }
+      };
+      document.getElementById("copy").onclick = async () => {
+        try { await navigator.clipboard.writeText(siteUrl); toast("Link copied"); }
+        catch { prompt("Copy this link:", siteUrl); }
+      };
+    }
+
+    start();
+  </script>
+</body>
+</html>
