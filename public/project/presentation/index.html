@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!--
+    CLASS PROJECT PRESENTATION (BMIS 235 final). Two slides on one page:
+    the landing slide and #takeaways. Arrow keys: → Takeaways, ← back.
+    Deleted along with the rest of public/project after presenting.
+  -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Ava Webb · BMIS 235 Final Project</title>
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" id="favicon" href="/favicon.png">
+  <meta name="theme-color" id="theme-color" content="#fbf6ec">
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    body { min-height: 100vh; min-height: 100dvh; }
+    main.deck { flex: 1; max-width: 76rem; width: 100%; display: flex; flex-direction: column; padding: 0.6rem 2rem 0.4rem; }
+    .slide { flex: 1; display: none; flex-direction: column; gap: 1.1rem; animation: fadein 0.25s ease-out; }
+    .slide.active { display: flex; }
+    .title { display: flex; align-items: center; gap: 1rem; }
+    .title .brand-mascot { width: 72px; height: 72px; }
+    .title .brand-mascot .mascot { width: 64px; height: 64px; }
+    .title h1 { font-size: clamp(2rem, 4vw, 3rem); margin: 0; line-height: 1.1; }
+    .title p { color: var(--muted); font-weight: 700; font-size: clamp(1rem, 1.5vw, 1.2rem); }
+    .split { display: grid; grid-template-columns: 1.3fr 1fr; gap: 1.4rem; flex: 1; align-items: stretch; }
+    .card { margin: 0; padding: 1.5rem 1.7rem; }
+    .label {
+      font-family: "Fredoka", "Nunito", ui-rounded, sans-serif; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.08em; font-size: 1rem; color: var(--sage-dark); margin-bottom: 0.9rem;
+    }
+    .lines { display: grid; gap: 1.05rem; }
+    .lines dt { font-weight: 800; color: var(--moss); font-size: clamp(1.05rem, 1.5vw, 1.25rem); }
+    .lines dd { margin: 0.15rem 0 0; font-size: clamp(1rem, 1.4vw, 1.18rem); line-height: 1.45; }
+    .cards { display: grid; grid-template-rows: 1fr 1fr; gap: 1.2rem; }
+    .go {
+      display: flex; flex-direction: column; justify-content: space-between; gap: 0.6rem;
+      padding: 1.5rem 1.7rem; border-radius: 22px; text-decoration: none; transition: transform 0.12s, box-shadow 0.12s;
+      border: 1.5px solid var(--line); background: var(--card); color: var(--moss);
+      box-shadow: 0 6px 18px -12px rgba(92, 118, 76, 0.35);
+    }
+    .go:hover, .go:focus-visible { transform: translateY(-3px); box-shadow: 0 14px 28px -16px rgba(60, 80, 60, 0.5); }
+    .go.primary { background: var(--sage); border-color: var(--sage); color: #fff; box-shadow: 0 5px 0 var(--sage-dark); }
+    .go h2 { font-size: clamp(1.6rem, 2.6vw, 2.2rem); color: inherit; margin: 0; }
+    .go p { font-weight: 700; opacity: 0.85; font-size: clamp(0.95rem, 1.3vw, 1.1rem); }
+    .top-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+    .back { font-weight: 800; color: var(--sage-dark); text-decoration: none; font-size: 1.05rem; }
+    .back:hover { text-decoration: underline; }
+    .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; flex: 1; }
+    .three h3 { font-family: "Fredoka", "Nunito", ui-rounded, sans-serif; font-weight: 600; color: var(--moss); font-size: clamp(1.2rem, 1.8vw, 1.5rem); margin-bottom: 0.7rem; line-height: 1.2; }
+    .three p { font-size: clamp(1rem, 1.4vw, 1.18rem); line-height: 1.5; }
+    /* Blank spots for Ava's own words. Remove the "todo" class once filled in. */
+    .todo { border: 2px dashed var(--line); border-radius: 12px; padding: 0.55rem 0.8rem; color: var(--muted); font-style: italic; background: #fff; }
+    .todo::before { content: "✏️ "; font-style: normal; }
+    .hint { text-align: center; color: var(--muted); font-size: 0.85rem; font-weight: 700; }
+    footer { margin-top: 2.6rem; }
+    @media (max-width: 760px) {
+      main.deck { padding: 0.5rem 1.25rem; }
+      .split, .three { grid-template-columns: 1fr; }
+      .cards { grid-template-rows: auto auto; }
+      .hint { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="deck">
+    <!-- Slide 1: landing slide -->
+    <section class="slide active" id="home" aria-label="Home slide">
+      <div class="title">
+        <span class="brand-mascot"></span>
+        <div>
+          <h1>Ava Webb</h1>
+          <p>BMIS 235 · Final project · Better Have My Money</p>
+        </div>
+      </div>
+      <div class="split">
+        <div class="card">
+          <h2 class="label">The problem</h2>
+          <dl class="lines">
+            <div><dt>The problem</dt><dd>The problem was my friends are constantly sharing things or buying things for one another, and it was getting complicated to remember exactly what to Venmo to each person.</dd></div>
+            <div><dt>How I found it</dt><dd>I noticed that it was taking a long time for people to remember to pay each other back, or sometimes it would be forgotten.</dd></div>
+            <div><dt>What "fixed" looks like</dt><dd>My solution creates a space that makes it easy to keep track of these charges and remind people without having to spend the time to track them down. I'd know my solution worked if people are able to stop having to keep track of who they owe and who owes them in their head, and don't have to constantly remind others.</dd></div>
+          </dl>
+        </div>
+        <div class="cards">
+          <a class="go primary" href="/app?back=/project/presentation/">
+            <h2>The solution →</h2>
+            <p>Open the live app</p>
+          </a>
+          <a class="go" href="#takeaways">
+            <h2>Takeaways →</h2>
+            <p>What I learned</p>
+          </a>
+        </div>
+      </div>
+      <p class="hint">Tip: press → for Takeaways</p>
+    </section>
+
+    <!-- Slide 2: takeaways, in Ava's own words -->
+    <section class="slide" id="takeaways" aria-label="Takeaways slide">
+      <div class="top-row">
+        <div class="title"><span class="brand-mascot"></span><div><h1>Takeaways</h1><p>Ava Webb</p></div></div>
+        <a class="back" href="#home">← Back to home</a>
+      </div>
+      <div class="three">
+        <div class="card"><h3>What this made me think</h3><p class="todo">Your words here.</p></div>
+        <div class="card"><h3>The biggest lesson</h3><p class="todo">Your words here.</p></div>
+        <div class="card"><h3>The hardest part, and how I got through it</h3><p class="todo">Your words here.</p></div>
+      </div>
+      <p class="hint">Tip: press ← to go back</p>
+    </section>
+  </main>
+
+  <footer id="footer"><div class="ground">&copy; 2026 Ava Webb</div></footer>
+
+  <script src="/theme.js"></script>
+  <script>
+    // Show the slide named in the link (#home or #takeaways). Arrow keys switch slides.
+    function show() {
+      const id = location.hash === "#takeaways" ? "takeaways" : "home";
+      document.querySelectorAll(".slide").forEach((s) => s.classList.toggle("active", s.id === id));
+      window.scrollTo(0, 0);
+    }
+    window.addEventListener("hashchange", show);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" && location.hash !== "#takeaways") location.hash = "takeaways";
+      if (e.key === "ArrowLeft" && location.hash === "#takeaways") location.hash = "home";
+    });
+    show();
+  </script>
+</body>
+</html>
