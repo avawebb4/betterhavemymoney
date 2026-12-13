@@ -41,5 +41,6 @@ To remove the class page after presenting:
 
 1. Delete the `public/project` folder.
 2. In `src/worker.js`, delete the lines between `CLASS PROJECT: delete from here` and `...to here after presenting`.
+3. In `public/app/index.html`, delete the `backlink.js` script line marked `CLASS PROJECT`.
 
 After that, the main link goes straight to the app. Pay links, the owner page and home screen icons keep working.
